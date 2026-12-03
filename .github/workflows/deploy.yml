@@ -4,6 +4,10 @@ on:
   push:
     branches: ["master"]
 
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -16,7 +20,34 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_KEY }}
           script: |
+            bash -se <<'DEPLOY'
             cd /opt/ak_b_web
-            git pull
-            make build
-            make run
+
+            # Keep the baseline on failure so retries include undeployed changes.
+            deployed_ref=refs/deploy/production
+            if ! git rev-parse --verify "$deployed_ref" >/dev/null 2>&1; then
+              git update-ref "$deployed_ref" HEAD
+            fi
+            previous=$(git rev-parse "$deployed_ref")
+            git pull --ff-only origin master
+            current=$(git rev-parse HEAD)
+
+            services=()
+            for service in backend frontend; do
+              if git diff --quiet "$previous" "$current" -- "$service/" docker-compose.yaml; then
+                echo "$service: unchanged, skipping"
+              else
+                status=$?
+                if [ "$status" -ne 1 ]; then
+                  exit "$status"
+                fi
+                services+=("$service")
+              fi
+            done
+
+            if [ "${#services[@]}" -gt 0 ]; then
+              docker compose -f docker-compose.yaml build "${services[@]}"
+              docker compose -f docker-compose.yaml up -d --no-deps --no-build "${services[@]}"
+            fi
+            git update-ref "$deployed_ref" "$current"
+            DEPLOY

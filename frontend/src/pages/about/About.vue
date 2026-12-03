@@ -13,7 +13,7 @@ defineProps<{ data: About }>();
 
       <div class="about__inner">
         <div class="about__left">
-          <h1 class="about__title h1 title-wrap mb-10">О КОМПАНИИ</h1>
+          <h1 class="about__title h1 title-wrap mb-8">О КОМПАНИИ</h1>
           <div class="about__text text-md stack">
             <p v-for="(p, i) in data.articles" :key="i">{{ p }}</p>
           </div>
