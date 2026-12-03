@@ -137,7 +137,6 @@ const toggle = async (i: number) => {
 }
 
 .faq__title {
-  padding-bottom: 1rem;
   padding-top: 3rem;
 }
 
@@ -205,7 +204,7 @@ const toggle = async (i: number) => {
 }
 
 .faq__qtext {
-  size: var(--text-lg);
+  font-size: var(--text-lg);
   line-height: 1.45;
   min-width: 0;
   overflow: hidden;

@@ -5,9 +5,9 @@ type NavItem = { label: string; target: string };
 const items: NavItem[] = [
   { label: "о компании", target: "#about" },
   { label: "услуги", target: "#services" },
-  { label: "преимущества", target: "#advantages" },
+  // { label: "преимущества", target: "#advantages" },
   { label: "отзывы", target: "#reviews" },
-  { label: "ответы", target: "#faq" },
+  { label: "faq", target: "#faq" },
   { label: "контакты", target: "#contacts" },
 ];
 
@@ -19,7 +19,9 @@ const atTop = ref(true);
 let ticking = false;
 
 const showSolid = computed(() => y.value > SCROLL_SOLID_THRESHOLD);
-const hidden = computed(() => y.value > SCROLL_SOLID_THRESHOLD && direction.value === "down");
+const hidden = computed(
+  () => y.value > SCROLL_SOLID_THRESHOLD && direction.value === "down",
+);
 
 const onScroll = () => {
   if (ticking) return;
@@ -61,7 +63,10 @@ function measureNavScrollWidth(el: HTMLElement): number {
   const isHidden = cs.display === "none" || el.offsetParent === null;
   if (!isHidden) return el.scrollWidth;
   const prev = el.getAttribute("style") || "";
-  el.setAttribute("style", `${prev};position:absolute;visibility:hidden;display:flex;inset:auto;`);
+  el.setAttribute(
+    "style",
+    `${prev};position:absolute;visibility:hidden;display:flex;inset:auto;`,
+  );
   const w = el.scrollWidth;
   el.setAttribute("style", prev);
   return w;
@@ -81,7 +86,10 @@ function checkOverflow() {
   const brand = brandRef.value;
 
   const gap = parseFloat(getComputedStyle(container).columnGap || "0") || 0;
-  const availableWidth = Math.max(0, container.clientWidth - brand.offsetWidth - gap);
+  const availableWidth = Math.max(
+    0,
+    container.clientWidth - brand.offsetWidth - gap,
+  );
 
   const navContentWidth = measureNavScrollWidth(nav);
   const hysteresis = needsBurger.value ? WIDTH_TOLERANCE : -WIDTH_TOLERANCE;
@@ -131,46 +139,70 @@ onBeforeUnmount(() => {
 <template>
   <div class="container">
     <header
-      :class="[atTop ? 'absolute top-0 left-0 right-0' : 'sticky top-0', 'z-[100]']"
-      :style="{ transform: hidden ? 'translateY(-100%)' : 'translateY(0)', transition: 'transform .22s ease' }"
+      :class="[
+        atTop ? 'absolute top-0 left-0 right-0' : 'sticky top-0',
+        'z-[100]',
+      ]"
+      :style="{
+        transform: hidden ? 'translateY(-100%)' : 'translateY(0)',
+        transition: 'transform .22s ease',
+      }"
     >
       <div
         ref="navContainerRef"
         :class="[
-          'mx-auto w-full max-w-[min(92vw,1200px)] xl:max-w-[1280px] 2xl:max-w-[1400px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 pt-4',
-          'flex h-20 items-center justify-between gap-6 mt-5',
+          'header-row home-container mx-auto w-full max-w-[min(92vw,1200px)] xl:max-w-[1280px] 2xl:max-w-[1400px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12',
+          'flex items-center justify-between gap-6',
           'transition-[background-color,backdrop-filter,box-shadow] duration-300',
           showSolid
             ? 'backdrop-blur-md bg-white/65 supports-[backdrop-filter]:bg-white/40 ring-1 ring-black/10 shadow-[0_8px_30px_rgba(0,0,0,.12)] text-zinc-900'
             : 'bg-transparent text-white',
         ]"
       >
-        <div class="brand select-none shrink-0 cursor-pointer" ref="brandRef" @click="goTo('#home')">
-          <span class="brand h1 block" style="margin:0;line-height:1">АК БАЛАНС</span>
+        <div
+          class="brand select-none shrink-0 cursor-pointer"
+          ref="brandRef"
+          @click="goTo('#home')"
+        >
+          <span class="brand h1 block" style="margin: 0; line-height: 1"
+            >АК БАЛАНС</span
+          >
         </div>
 
         <nav
           ref="navRef"
-          :class="['flex items-center gap-7 text-base', needsBurger ? 'hidden' : 'hidden md:flex']"
+          :class="[
+            'flex items-center gap-7 text-base',
+            needsBurger ? 'hidden' : 'hidden md:flex',
+          ]"
         >
           <button
             v-for="it in items"
             :key="it.target"
             class="uppercase tracking-wide hover:opacity-70 transition-opacity whitespace-nowrap"
-            style="line-height:1;padding:0"
+            style="line-height: 1; padding: 0"
             :style="{ fontSize: 'var(--text-md)' }"
             @click="goTo(it.target)"
           >
             {{ it.label }}
           </button>
         </nav>
-
       </div>
     </header>
   </div>
 </template>
 
 <style scoped>
-.brand{ color:var(--white); }
-:where(nav){ text-rendering: optimizeLegibility; }
+.header-row {
+  margin-top: var(--header-row-top);
+  height: var(--header-row-height);
+  padding-top: var(--header-row-padding-top);
+}
+
+.brand {
+  color: var(--white);
+}
+:where(nav) {
+  text-rendering: optimizeLegibility;
+}
 </style>

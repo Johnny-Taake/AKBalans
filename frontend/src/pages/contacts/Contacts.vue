@@ -95,7 +95,7 @@ import { isValidEmail } from "@/utils/email";
   grid-area: content;
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
+  overflow-y: visible;
   padding-bottom: 12px;
 }
 
@@ -203,6 +203,12 @@ import { isValidEmail } from "@/utils/email";
 
   .contacts__map :deep(.ymap-box) {
     height: 100% !important;
+  }
+
+  .contacts__content {
+    overflow-y: auto;
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .contacts__tagline {

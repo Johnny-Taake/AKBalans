@@ -1,6 +1,6 @@
 <template>
   <section class="advantages">
-    <div class="container advantages__media" :style="{ backgroundImage: `url(${stonesImage})` }" aria-hidden="true" />
+    <div class="advantages__media" :style="{ backgroundImage: `url(${stonesImage})` }" aria-hidden="true" />
 
     <div class="advantages__panel" :style="{ backgroundImage: `url(${backgroundImageHorizontal})` }">
       <div class="advantages__inner">
@@ -8,7 +8,7 @@
 
         <ul class="advantages__list">
           <li v-for="(item, i) in ADVANTAGES.items" :key="i" class="advantages__item">
-            <h3 class="text-lg mb-3">{{ item.title }}</h3>
+            <h3 class="text-lg mb-2">{{ item.title }}</h3>
             <p class="text-md stack">{{ item.text }}</p>
           </li>
         </ul>
@@ -54,6 +54,7 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.png'
 }
 
 .advantages__media {
+  width: 100%;
   background: center / cover no-repeat;
   min-height: 320px;
 }
@@ -137,14 +138,40 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.png'
 }
 
 @media (min-width: 961px) {
+  .advantages__title {
+    transform: translateY(-3px);
+  }
+
   .advantages__list {
-    row-gap: calc(var(--rhythm) * 0.3);
+    margin-top: 1rem;
+    row-gap: var(--rhythm);
   }
 }
 
 @media (min-width: 961px) {
   .advantages {
     grid-template-columns: 0.4fr 0.6fr;
+  }
+}
+
+@media (min-width: 1920px) {
+  .advantages {
+    max-width: 1920px;
+    margin-inline: auto;
+    min-height: min(100dvh, 1080px);
+  }
+
+  .advantages__inner {
+    height: auto;
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+
+  .advantages__list {
+    min-height: 0;
+    max-width: var(--content-max);
+    align-content: start;
+    row-gap: var(--rhythm);
   }
 }
 </style>

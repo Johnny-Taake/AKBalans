@@ -1,5 +1,5 @@
 <template>
-  <section ref="heroRef" class="hero">
+  <section class="hero">
     <video autoplay muted loop playsinline @error="handleVideoError" class="hero__video" :poster="heroBg">
       <source :src="backgroundVideo" type="video/mp4">
     </video>
@@ -19,27 +19,18 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import ContactCta from '@/components/ui/ContactCta.vue'
 import heroBg from '@/assets/images/background-hero.jpg'
 import backgroundVideo from '@/assets/videos/background-water.mov'
 
 const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
-const heroRef = ref<HTMLElement | null>(null)
 const videoError = ref(false)
 
 const handleVideoError = () => {
   videoError.value = true
 }
 
-onMounted(() => {
-  const img = new Image()
-  img.src = heroBg
-  img.onload = () => {
-    const ratio = img.naturalHeight / img.naturalWidth
-    heroRef.value?.style.setProperty('--bg-ratio', String(ratio))
-  }
-})
 </script>
 
 <style scoped>
@@ -47,15 +38,13 @@ onMounted(() => {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  --hero-min: 640px;
-  --bg-ratio: .5625;
-  height: var(--hero-min);
   min-height: 100svh;
   --puddle-x: 50%;
   --puddle-y: 60%;
-  --cta-dy: 1vh;
-  --title-top: clamp(12px, 8vh, 96px);
-  padding: 48px 16px 72px;
+  display: grid;
+  grid-template-rows: auto minmax(24px, 1fr) auto;
+  justify-items: center;
+  padding: max(20svh, 100px) max(16px, 4vw) 34svh;
 }
 
 .hero__video,
@@ -69,8 +58,7 @@ onMounted(() => {
 }
 
 .hero__inner {
-  max-width: 960px;
-  width: min(100%, 960px);
+  width: min(100%, max(960px, 75vw));
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -78,8 +66,6 @@ onMounted(() => {
 }
 
 .hero__title {
-  position: sticky;
-  top: max(var(--title-top), env(safe-area-inset-top));
   z-index: 1;
   margin: 0 auto;
   text-align: center;
@@ -88,7 +74,6 @@ onMounted(() => {
   font-size: clamp(27px, 2.8vw, 44px);
   line-height: 1.2;
   color: var(--white);
-  padding-top: 5rem;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: normal;
@@ -113,17 +98,25 @@ onMounted(() => {
 }
 
 .hero__cta {
-  position: absolute;
-  left: 50%;
-  top: calc(var(--puddle-y) + var(--cta-dy));
-  transform: translate(-50%, -50%);
+  grid-row: 3;
+  max-width: 100%;
   z-index: 2;
 }
 
-@media (max-width: 640px) {
-  .hero {
-    --title-top: clamp(8px, 7vh, 72px);
+.hero__cta :deep(.open-cta) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the composition proportional on very wide layout viewports. */
+@media (min-width: 1600px) {
+  .hero__title {
+    font-size: 2.75vw;
   }
 
+  .hero__cta :deep(.open-cta) {
+    font-size: max(22px, 1.375vw);
+    padding: 1.25vw 2.5vw;
+  }
 }
 </style>

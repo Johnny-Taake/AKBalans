@@ -274,4 +274,9 @@ defineProps<{ data: About }>();
     max-height: 560px;
   }
 }
+@media (min-width: 1920px) {
+  .about {
+    min-height: clamp(720px, 100dvh, 1080px);
+  }
+}
 </style>

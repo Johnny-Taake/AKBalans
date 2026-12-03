@@ -75,7 +75,8 @@ const shouldShow = computed(() => {
 <template>
   <button
     v-show="shouldShow"
-    class="burger-button fixed z-[900] h-12 w-12 rounded-full
+    :class="{ 'burger-button--below-home': showBelowHome }"
+    class="burger-button fixed z-[900] rounded-full
            bg-white/30 backdrop-blur-md backdrop-saturate-150 backdrop-contrast-125
            ring-1 ring-black/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,.45),0_6px_20px_rgba(0,0,0,.20)]
            hover:bg-white/40 active:scale-95 transition text-white
@@ -84,7 +85,7 @@ const shouldShow = computed(() => {
     @click="open"
   >
     <span class="sr-only">Открыть меню</span>
-    <div class="mx-auto grid w-5 gap-[4px]">
+    <div class="burger-button__icon mx-auto grid w-5 gap-[4px]">
       <span class="block h-[2px] rounded-full bg-gray-800"></span>
       <span class="block h-[2px] rounded-full bg-gray-800"></span>
       <span class="block h-[2px] rounded-full bg-gray-800"></span>
@@ -94,15 +95,39 @@ const shouldShow = computed(() => {
 
 <style scoped>
 .burger-button {
+  --burger-size: max(clamp(3rem, calc(2.5rem + 0.8vw), 3.125rem), 2.6vw);
+  --burger-center-y: calc(var(--header-row-top) + (var(--header-row-height) + var(--header-row-padding-top)) / 2);
   position: fixed;
-  top: max(2.5rem, env(safe-area-inset-top));
-  right: max(1.5rem, env(safe-area-inset-right));
+  width: var(--burger-size);
+  height: var(--burger-size);
+  top: max(calc(var(--burger-center-y) - var(--burger-size) / 2), env(safe-area-inset-top));
+  right: max(clamp(1.5rem, calc(10vw - 72px), 3rem), calc((100vw - 1400px) / 2 + 3rem), env(safe-area-inset-right));
+  transition: top 180ms ease-out, right 180ms ease-out,
+    width 180ms ease-out, height 180ms ease-out,
+    background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
-@media (min-width:1050px) {
-  .burger-button {
-    top: max(3rem, env(safe-area-inset-top));
-    right: max(3rem, env(safe-area-inset-right));
+.burger-button--below-home {
+  /* Section titles start at 3rem and use the shared h1 line-height of 1.05. */
+  --burger-center-y: calc(3rem + var(--h1) * 1.05 / 2);
+}
+
+.burger-button__icon {
+  width: max(20px, calc(var(--burger-size) * 0.4));
+  gap: max(4px, calc(var(--burger-size) * 0.08));
+  transition: width 180ms ease-out, gap 180ms ease-out;
+}
+
+.burger-button__icon > span {
+  height: max(2px, calc(var(--burger-size) * 0.04));
+  transition: height 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burger-button,
+  .burger-button__icon,
+  .burger-button__icon > span {
+    transition: none;
   }
 }
 </style>

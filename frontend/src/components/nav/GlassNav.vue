@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, nextTick, watch, onMounted, onBeforeUnmount } from "vue";
+import {
+  computed,
+  ref,
+  nextTick,
+  watch,
+  onMounted,
+  onBeforeUnmount,
+} from "vue";
 import { useGlassNav } from "@/composables/useGlassNav";
 
 type NavItem = { label: string; target: string };
@@ -10,7 +17,7 @@ const items: NavItem[] = [
   { label: "Услуги", target: "#services" },
   { label: "Преимущества", target: "#advantages" },
   { label: "Отзывы", target: "#reviews" },
-  { label: "Ответы", target: "#faq" },
+  { label: "FAQ", target: "#faq" },
   { label: "Контакты", target: "#contacts" },
 ];
 
@@ -28,7 +35,7 @@ const firstItemRef = ref<HTMLButtonElement | null>(null);
 const sectionRefs = ref<Record<string, HTMLElement>>({});
 
 onMounted(() => {
-  items.forEach(item => {
+  items.forEach((item) => {
     const el = document.querySelector(item.target);
     if (el) {
       sectionRefs.value[item.target] = el as HTMLElement;
@@ -57,8 +64,18 @@ function goTo(hash: string) {
 
 <template>
   <Teleport to="body">
-    <div v-if="isOpen" class="modal__backdrop" :style="cssVars" @click.self="close">
-      <div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="navTitle">
+    <div
+      v-if="isOpen"
+      class="modal__backdrop"
+      :style="cssVars"
+      @click.self="close"
+    >
+      <div
+        class="modal glass"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="navTitle"
+      >
         <header class="modal__header">
           <h2 id="navTitle" class="modal__title">Меню</h2>
         </header>
@@ -141,7 +158,7 @@ function goTo(hash: string) {
   min-height: 0;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  padding:  40px 18px 40px;
+  padding: 40px 18px 40px;
 }
 
 .modal__footer {
@@ -163,8 +180,13 @@ function goTo(hash: string) {
   padding: 12px 20px;
   font-size: 14px;
   cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease,
-    color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.15s ease,
+    opacity 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
   box-shadow: none;
 }
 
@@ -199,5 +221,4 @@ function goTo(hash: string) {
   background: rgba(255, 255, 255, 0.45) !important;
   transform: translateY(0);
 }
-
 </style>

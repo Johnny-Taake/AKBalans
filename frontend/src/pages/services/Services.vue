@@ -20,7 +20,7 @@
               @keydown.space.prevent="open(i)"
               :aria-label="`Открыть описание услуги: ${s.title}`"
               aria-haspopup="dialog"
-              :aria-expanded="active !== null ? 'true' : 'false'"
+              :aria-expanded="active === i ? 'true' : 'false'"
             >
               <span class="h3">{{ s.title }}</span>
             </button>
@@ -38,7 +38,7 @@
                 class="modal glass"
                 role="dialog"
                 aria-modal="true"
-                :aria-labelledby="'svcTitle'"
+                :aria-label="current.title"
               >
                 <div class="modal__article">
                   <p>{{ current.article }}</p>
@@ -102,9 +102,6 @@ watch(isOpen, (now, prev) => {
   if (now && !prev) lockBody()
   if (!now && prev) unlockBody()
 })
-onBeforeUnmount(() => {
-  unlockBody()
-})
 </script>
 
 <style scoped>
@@ -147,7 +144,7 @@ onBeforeUnmount(() => {
   margin-block: auto;
 
   margin-bottom: 3rem;
-  margin-top: 3rem;
+  margin-top: 0.25rem;
 }
 
 @media (max-width: 1000px) {

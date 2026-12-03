@@ -441,4 +441,14 @@ onUnmounted(() => {
   opacity: 0;
   transform: translateY(-6px);
 }
+@media (min-width: 1920px) {
+  .reviews {
+    min-height: 0;
+  }
+
+  .card-frame {
+    flex: none;
+    min-height: 360px;
+  }
+}
 </style>

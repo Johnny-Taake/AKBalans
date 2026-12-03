@@ -274,7 +274,6 @@ function onEsc(e: KeyboardEvent) {
   if (e.key === "Escape" && state.isOpen) close();
 }
 onMounted(() => window.addEventListener("keydown", onEsc));
-onBeforeUnmount(() => window.removeEventListener("keydown", onEsc));
 
 watchEffect(async () => {
   if (state.isOpen) {
@@ -290,10 +289,6 @@ watch(
     if (!now && prev) unlockBody();
   }
 );
-
-onBeforeUnmount(() => {
-  unlockBody();
-});
 
 let detachFocusScroll: null | (() => void) = null;
 watch(
@@ -382,7 +377,8 @@ async function onSubmit() {
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onEsc);
-  document.body.classList.remove("modal-open");
+  detachFocusScroll?.();
+  unlockBody();
 });
 </script>
 

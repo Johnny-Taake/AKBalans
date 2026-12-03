@@ -1,4 +1,7 @@
 :root {
+  --header-row-top: 1.25rem;
+  --header-row-height: 5rem;
+  --header-row-padding-top: 1rem;
   --page-max: 1300px;
   --pad-x: clamp(16px, 4vw, 32px);
   /* TODO: implement */
@@ -34,6 +37,13 @@ body {
   max-width: var(--page-max);
   margin-inline: auto;
   padding-inline: var(--pad-x);
+}
+
+@media (min-width: 1051px) {
+  .home-container {
+    max-width: var(--page-max);
+    padding-inline: var(--pad-x);
+  }
 }
 
 .section {
