@@ -22,7 +22,7 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           command_timeout: 60m
           script: |
-            bash -euo pipefail -c '
+            bash --noprofile --norc -c '
             set -euo pipefail
             cd /opt/ak_b_web
 
