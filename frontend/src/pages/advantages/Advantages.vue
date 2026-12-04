@@ -19,8 +19,8 @@
 
 <script setup lang="ts">
 import { ADVANTAGES } from '@/assets/data/content'
-import stonesImage from '@/assets/images/Stones.jpg'
-import backgroundImageHorizontal from '@/assets/images/background-texture.png'
+import stonesImage from '@/assets/images/Stones.webp'
+import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
 // import backgroundImageVertical from '@/assets/images/background-texture-vertical.png'
 </script>
 

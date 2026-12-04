@@ -9,7 +9,10 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/loading-screen.css" />
+    <!-- Archived poster technique (disabled):
     <link rel="preload" as="image" href="/src/animations/assets/top-poster.png" fetchpriority="high" />
+    -->
     <title>АК Баланс</title>
 
     <meta name="description" content="Сосредоточьтесь на своём бизнесе и не думайте о бухгалтерии, налогах и юридических тонкостях — передайте это профессионалам компании «АК БАЛАНС». Работаем с действующим бизнесом и с теми, кто только запускается.">
@@ -19,12 +22,25 @@
     <meta property="og:type" content="website" />
 
     <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/evolventa">
+    <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/evolventa" media="print" onload="this.media='all'">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   </head>
   <body>
+  <div id="site-loader" class="site-loader" role="status" aria-label="Загрузка сайта">
+    <div class="site-loader__content" aria-hidden="true">
+      <p class="site-loader__brand">АК БАЛАНС</p>
+      <p class="site-loader__caption">Равновесие в деталях</p>
+      <div class="site-loader__track"></div>
+    </div>
+  </div>
+    <script>
+      document.getElementById('site-loader').addEventListener('animationstart', function (event) {
+        if (event.animationName === 'loader-reveal') this.dataset.visibleSince = String(performance.now());
+      });
+    </script>
+    <noscript><style>#site-loader { display: none; }</style>Для просмотра сайта включите JavaScript.</noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

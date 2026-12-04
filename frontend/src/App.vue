@@ -1,39 +1,118 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
-import Services from "./pages/services/Services.vue";
-import Reviews from "./pages/reviews/Reviews.vue";
-import Contacts from "./pages/contacts/Contacts.vue";
-import Hero from "./pages/hero/Hero.vue";
-import About from "./pages/about/About.vue";
+import { onMounted, onUnmounted, ref, shallowReactive, markRaw, nextTick, type Component } from "vue";
 import { ABOUT } from "@/assets/data/content";
-import Advantages from "./pages/advantages/Advantages.vue";
-import FAQ from "./pages/faq/FAQ.vue";
-import Home from "./pages/home/Home.vue";
+import { navigateToSection, setSectionPreparation } from "@/utils/sectionNavigation";
 import GlassNav from "@/components/nav/GlassNav.vue";
 import FloatingBurger from "@/components/nav/FloatingBurger.vue";
 
 const pages = ref<HTMLElement | null>(null);
 const scrollStorageKey = `ak-balans:scroll:${location.pathname}${location.search}`;
 
-const saveScrollPosition = () => {
-  if (!pages.value) return;
-  try {
-    sessionStorage.setItem(scrollStorageKey, String(pages.value.scrollTop));
-  } catch {
-    // Storage may be unavailable in restricted browser modes.
-  }
+let booting = true;
+let disposed = false;
+let observer: IntersectionObserver | undefined;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+const loaded = shallowReactive<Record<string, Component>>({});
+const pending = new Map<string, Promise<void>>();
+const loaders: Record<string, () => Promise<{ default: Component }>> = {
+  home: () => import('./pages/home/Home.vue'),
+  about: () => import('./pages/about/About.vue'),
+  services: () => import('./pages/services/Services.vue'),
+  advantages: () => import('./pages/advantages/Advantages.vue'),
+  reviews: () => import('./pages/reviews/Reviews.vue'),
+  hero: () => import('./pages/hero/Hero.vue'),
+  faq: () => import('./pages/faq/FAQ.vue'),
+  contacts: () => import('./pages/contacts/Contacts.vue'),
 };
-
-const readScrollPosition = (): number | undefined => {
-  try {
-    const saved = sessionStorage.getItem(scrollStorageKey);
-    if (saved === null) return undefined;
-    const position = Number(saved);
-    return Number.isFinite(position) && position >= 0 ? position : undefined;
-  } catch {
-    return undefined;
+type SavedPosition = { id: string; offset: number; heights: Record<string, number> };
+let saved: SavedPosition | undefined;
+try {
+  const value = JSON.parse(sessionStorage.getItem(scrollStorageKey) || 'null');
+  if (value && typeof value.id === 'string' && loaders[value.id]
+      && Number.isFinite(value.offset) && value.heights && typeof value.heights === 'object') saved = value;
+} catch { /* Storage is optional. */ }
+const initialId = saved?.id || (loaders[location.hash.slice(1)] ? location.hash.slice(1) : 'home');
+function currentSection() {
+  const container = pages.value;
+  if (!container) return undefined;
+  return [...container.children].reverse().find(el => (el as HTMLElement).offsetTop <= container.scrollTop + 1) as HTMLElement | undefined;
+}
+function saveScrollPosition() {
+  if (booting || !pages.value) return;
+  const current = currentSection();
+  if (!current) return;
+  const heights = Object.fromEntries([...pages.value.children].map(el => [el.id, el.getBoundingClientRect().height]));
+  try { sessionStorage.setItem(scrollStorageKey, JSON.stringify({ id: current.id, offset: pages.value.scrollTop - current.offsetTop, heights })); }
+  catch { /* Storage is optional. */ }
+}
+async function loadSection(id: string): Promise<void> {
+  if (loaded[id] || !loaders[id] || disposed) return;
+  if (pending.has(id)) return pending.get(id)!;
+  const task = (async () => {
+    const module = await loaders[id]!();
+    if (disposed) return;
+    const anchor = currentSection();
+    const offset = anchor && pages.value ? pages.value.scrollTop - anchor.offsetTop : 0;
+    loaded[id] = markRaw(module.default);
+    await nextTick();
+    // Keep the viewed section still when a placeholder above it gains content.
+    if (!booting && anchor && pages.value) {
+      const restored = anchor.offsetTop + offset;
+      // Setting even the same scrollTop would cancel an ongoing smooth menu jump.
+      if (Math.abs(pages.value.scrollTop - restored) > 1) pages.value.scrollTop = restored;
+    }
+  })();
+  pending.set(id, task);
+  try { await task; } finally { pending.delete(id); }
+}
+async function loadNeighborhood(id: string) {
+  await loadSection(id);
+  const index = sections.indexOf(id);
+  await Promise.all(sections.slice(Math.max(0, index - 1), index + 2).map(loadSection));
+}
+setSectionPreparation(loadNeighborhood);
+function placeholderStyle(id: string) {
+  if (loaded[id]) return undefined;
+  const height = saved?.heights[id];
+  return { minHeight: typeof height === 'number' && height > 0 ? `${height}px` : '100svh' };
+}
+function backgroundLoading() {
+  const next = sections.find(id => !loaded[id]);
+  if (!next || disposed) return;
+  // One section per turn: don't flood the connection or main thread.
+  idleTimer = setTimeout(() => { void loadSection(next).catch(console.warn).finally(backgroundLoading); }, 250);
+}
+async function waitForVisibleContent(element: HTMLElement) {
+  const assets: Promise<unknown>[] = [];
+  for (const node of [element, ...element.querySelectorAll<HTMLElement>('*')]) {
+    if (node instanceof HTMLImageElement) {
+      node.loading = 'eager';
+      assets.push(node.decode().catch(() => {}));
+    }
+    for (const match of getComputedStyle(node).backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+      const image = new Image(); image.src = match[1]!;
+      assets.push(image.decode().catch(() => {}));
+    }
   }
-};
+  const scene = element.querySelector<HTMLElement>('.scene-background');
+  if (scene && !scene.dataset.settled) assets.push(new Promise<void>(resolve => {
+    scene.addEventListener('scene-settled', () => resolve(), { once: true });
+  }));
+  await Promise.allSettled(assets);
+}
+async function finishLoadingScreen() {
+  const loader = document.getElementById('site-loader');
+  if (!loader) return;
+  // A fast visit never shows the loader. Once visible, allow a brief readable beat.
+  if (getComputedStyle(loader).visibility === 'visible') {
+    const shownAt = Number(loader.dataset.visibleSince) || performance.now();
+    const remaining = Math.max(0, 650 - (performance.now() - shownAt));
+    if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
+  }
+  document.getElementById('app')?.setAttribute('data-ready', 'true');
+  loader.remove();
+  window.dispatchEvent(new Event('site-ready'));
+}
 
 const sections = [
   "home",
@@ -67,7 +146,7 @@ const scrollToSection = (direction: "next" | "prev") => {
   if (direction === "prev" && currentSection) {
     const distanceFromTop = currentScroll - currentSection.offsetTop;
     if (distanceFromTop > threshold) {
-      currentSection.scrollIntoView({ behavior: "smooth", block: "start" });
+      void navigateToSection(currentSection.id);
       return;
     }
   }
@@ -78,7 +157,7 @@ const scrollToSection = (direction: "next" | "prev") => {
       : Math.max(currentIndex - 1, 0);
   const targetEl = sectionElements[targetIndex];
   if (targetEl) {
-    targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    void navigateToSection(targetEl.id);
   }
 };
 
@@ -106,51 +185,45 @@ const handleKeyDown = (e: KeyboardEvent) => {
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("pagehide", saveScrollPosition);
-
-  const container = pages.value;
-  const position = readScrollPosition();
-  if (container && position !== undefined) {
-    container.scrollTo({ top: position, behavior: "instant" });
+  try {
+    await loadNeighborhood(initialId);
+    await nextTick();
+    const element = document.getElementById(initialId)!;
+    if (pages.value) pages.value.scrollTo({ top: element.offsetTop + (saved?.offset || 0), behavior: 'instant' });
+    await waitForVisibleContent(element);
+  } catch (error) {
+    console.warn('Initial section unavailable', error);
+  } finally {
+    booting = false;
+    await finishLoadingScreen();
+    if (!disposed) {
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) if (entry.isIntersecting) void loadSection(entry.target.id).catch(console.warn);
+      }, { root: pages.value, rootMargin: '100% 0px' });
+      pages.value?.querySelectorAll(':scope > section').forEach(el => observer!.observe(el));
+      backgroundLoading();
+    }
   }
 });
 
 onUnmounted(() => {
+  disposed = true;
+  observer?.disconnect();
+  clearTimeout(idleTimer);
   window.removeEventListener("keydown", handleKeyDown);
   window.removeEventListener("pagehide", saveScrollPosition);
 });
 </script>
 
 <template>
-  <router-view />
   <GlassNav />
   <FloatingBurger class="floating-burger" />
   <main ref="pages" class="pages" @scroll.passive="saveScrollPosition">
-    <section id="home" class="screen section">
-      <Home />
-    </section>
-    <section id="about" class="screen section">
-      <About :data="ABOUT" />
-    </section>
-    <section id="services" class="screen section">
-      <Services />
-    </section>
-    <section id="advantages" class="screen section">
-      <Advantages />
-    </section>
-    <section id="reviews" class="screen section">
-      <Reviews />
-    </section>
-    <section id="hero" class="screen section">
-      <Hero />
-    </section>
-    <section id="faq" class="screen section">
-      <FAQ />
-    </section>
-    <section id="contacts" class="screen section">
-      <Contacts />
+    <section v-for="id in sections" :key="id" :id="id" class="screen section" :style="placeholderStyle(id)">
+      <component :is="loaded[id]" v-if="loaded[id]" v-bind="id === 'about' ? { data: ABOUT } : {}" />
     </section>
   </main>
 </template>
@@ -171,6 +244,7 @@ body {
 .pages {
   height: 100svh;
   overflow-y: auto;
+  overflow-anchor: none;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;

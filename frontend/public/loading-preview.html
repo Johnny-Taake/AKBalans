@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>АК Баланс — просмотр загрузки</title>
+  <link rel="stylesheet" href="./loading-screen.css">
+  <style>
+    body { margin: 0; background: #191b1c; }
+    .preview-controls { position: fixed; z-index: 10001; inset: auto 16px 24px; display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; font: 14px/1.5 Arial, sans-serif; color: #c1bdb4; }
+    .preview-controls button { border: 1px solid #bcb3a055; border-radius: 24px; padding: 10px 20px; color: #edeae3; background: #191b1c; font: inherit; cursor: pointer; }
+    .preview-controls button:focus-visible { outline: 2px solid #4e89ac; outline-offset: 4px; }
+    .preview-controls p { flex-basis: 100%; text-align: center; margin: 4px 0 0; }
+    .is-paused *, .is-paused *::after { animation-play-state: paused !important; }
+  </style>
+</head>
+<body>
+  <!-- Same markup as index.html. Animation and palette live in loading-screen.css. -->
+  <div id="site-loader" data-preview class="site-loader" role="status" aria-label="Загрузка сайта">
+    <div class="site-loader__content" aria-hidden="true">
+      <p class="site-loader__brand">АК БАЛАНС</p>
+      <p class="site-loader__caption">Равновесие в деталях</p>
+      <div class="site-loader__track"></div>
+    </div>
+  </div>
+  <div class="preview-controls">
+    <button id="pause" type="button" aria-pressed="false">Пауза</button>
+    <button id="replay" type="button">Сначала</button>
+    <p>Предпросмотр · на сайте экран исчезает сразу после готовности интерфейса</p>
+  </div>
+  <script>
+    const loader = document.getElementById('site-loader');
+    const pause = document.getElementById('pause');
+    pause.onclick = () => {
+      const paused = loader.classList.toggle('is-paused');
+      pause.setAttribute('aria-pressed', String(paused));
+      pause.textContent = paused ? 'Продолжить' : 'Пауза';
+    };
+    document.getElementById('replay').onclick = () => {
+      loader.getAnimations({ subtree: true }).forEach(animation => { animation.currentTime = 0; });
+    };
+  </script>
+</body>
+</html>

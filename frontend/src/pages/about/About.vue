@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { About } from "@/types";
-import aboutLogo from "@/assets/images/logo_texture.png";
-import backgroundImage from "@/assets/images/background-texture.png";
+import aboutLogo from "@/assets/images/logo_texture.webp";
+import backgroundImage from "@/assets/images/background-texture.webp";
 
 defineProps<{ data: About }>();
 </script>

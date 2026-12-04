@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { navigateToSection } from "@/utils/sectionNavigation";
 import {
   computed,
   ref,
@@ -40,11 +41,7 @@ watch(isOpen, async (v) => {
 async function goTo(hash: string) {
   close();
   await nextTick();
-  // Resolve the current element: hot updates can replace section DOM nodes.
-  const el = document.querySelector(hash);
-  if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  await navigateToSection(hash.slice(1));
 }
 </script>
 
@@ -72,7 +69,7 @@ async function goTo(hash: string) {
               :key="it.target"
               class="btn menu__btn"
               @click="goTo(it.target)"
-              :ref="i === 0 ? 'firstItemRef' : undefined"
+              :ref="(el) => { if (i === 0) firstItemRef = el as HTMLButtonElement | null }"
             >
               {{ it.label }}
             </button>

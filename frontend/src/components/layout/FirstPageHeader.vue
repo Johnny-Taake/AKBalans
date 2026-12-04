@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { navigateToSection } from "@/utils/sectionNavigation";
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
 
 type NavItem = { label: string; target: string };
@@ -45,8 +46,7 @@ onMounted(() => {
 onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
 
 function goTo(hash: string) {
-  const el = document.querySelector(hash);
-  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  void navigateToSection(hash.slice(1));
 }
 
 const navRef = ref<HTMLElement | null>(null);
