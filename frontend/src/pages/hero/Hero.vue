@@ -1,6 +1,17 @@
 <template>
   <section class="hero">
-    <video autoplay muted loop playsinline @error="handleVideoError" class="hero__video" :poster="heroBg">
+    <video
+      autoplay muted loop playsinline webkit-playsinline
+      :controls="false"
+      disablepictureinpicture
+      disableremoteplayback
+      controlslist="nodownload nofullscreen noremoteplayback"
+      aria-hidden="true"
+      tabindex="-1"
+      @error="handleVideoError"
+      class="hero__video background-video"
+      :poster="heroBg"
+    >
       <source :src="backgroundVideo" type="video/mp4">
     </video>
     <div v-if="videoError" class="hero__image" :style="{ backgroundImage: `url(${heroBg})` }">

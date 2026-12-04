@@ -9,8 +9,15 @@
       muted
       loop
       playsinline
+      webkit-playsinline
+      :controls="false"
+      disablepictureinpicture
+      disableremoteplayback
+      controlslist="nodownload nofullscreen noremoteplayback"
+      aria-hidden="true"
+      tabindex="-1"
       @error="handleVideoError"
-      class="absolute inset-0 w-full h-full object-cover"
+      class="background-video absolute inset-0 w-full h-full object-cover"
       :poster="backgroundImage"
     >
       <source :src="backgroundVideo" type="video/mp4" />
@@ -98,16 +105,18 @@ h1 {
 
 .home-directions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: clamp(4px, 1.5vw, 12px);
   color: rgba(255, 255, 255, 0.65);
   cursor: default;
 }
 
 .home-bottom .tag {
-  font-size: var(--text-sm);
+  font-size: min(var(--text-sm), 3.2vw);
+  white-space: nowrap;
+  flex-shrink: 0;
   font-weight: 300;
 }
 

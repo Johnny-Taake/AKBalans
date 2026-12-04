@@ -13,3 +13,18 @@
 .modal__backdrop {
   overscroll-behavior: contain;
 }
+
+/* Decorative video must not respond to taps or expose native playback UI. */
+.background-video {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.background-video::-webkit-media-controls,
+.background-video::-webkit-media-controls-enclosure,
+.background-video::-webkit-media-controls-panel,
+.background-video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
