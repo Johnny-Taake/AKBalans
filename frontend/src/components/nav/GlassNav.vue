@@ -4,8 +4,6 @@ import {
   ref,
   nextTick,
   watch,
-  onMounted,
-  onBeforeUnmount,
 } from "vue";
 import { useGlassNav } from "@/composables/useGlassNav";
 
@@ -32,33 +30,21 @@ const cssVars = computed(() => ({
 }));
 
 const firstItemRef = ref<HTMLButtonElement | null>(null);
-const sectionRefs = ref<Record<string, HTMLElement>>({});
-
-onMounted(() => {
-  items.forEach((item) => {
-    const el = document.querySelector(item.target);
-    if (el) {
-      sectionRefs.value[item.target] = el as HTMLElement;
-    }
-  });
-});
-
-onBeforeUnmount(() => {
-  sectionRefs.value = {};
-});
 
 watch(isOpen, async (v) => {
   if (!v) return;
   await nextTick();
-  firstItemRef.value?.focus();
+  firstItemRef.value?.focus({ preventScroll: true });
 });
 
-function goTo(hash: string) {
-  const el = sectionRefs.value[hash];
+async function goTo(hash: string) {
+  close();
+  await nextTick();
+  // Resolve the current element: hot updates can replace section DOM nodes.
+  const el = document.querySelector(hash);
   if (el) {
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  close();
 }
 </script>
 

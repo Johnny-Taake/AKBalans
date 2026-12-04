@@ -1,6 +1,7 @@
 <template>
   <div ref="host" class="scene-background" :style="{ backgroundImage: `url(${fallback})` }" aria-hidden="true">
-    <canvas v-show="!failed" ref="canvas" />
+    <canvas ref="canvas" :style="{ visibility: ready && !failed ? 'visible' : 'hidden' }" />
+    <img v-if="poster && !ready" class="scene-poster" :src="poster" alt="" fetchpriority="high" decoding="sync" />
   </div>
 </template>
 
@@ -8,10 +9,11 @@
 import { onMounted, onBeforeUnmount, ref } from 'vue';
 import type { AnimationScene } from '@/animations/types';
 
-const props = defineProps<{ kind: 'top' | 'water'; fallback: string }>();
+const props = defineProps<{ kind: 'top' | 'water'; fallback: string; poster?: string }>();
 const host = ref<HTMLDivElement>();
 const canvas = ref<HTMLCanvasElement>();
 const failed = ref(false);
+const ready = ref(false);
 let scene: AnimationScene | undefined;
 let intersection: IntersectionObserver | undefined;
 let resize: ResizeObserver | undefined;
@@ -33,7 +35,7 @@ function tick(now: number) {
 }
 function sync() {
   stop();
-  if (!scene || !visible || document.hidden) return;
+  if (!scene || !ready.value || !visible || document.hidden) return;
   if (motion.matches) scene.render(0);
   else {
     scene.resume?.();
@@ -55,12 +57,18 @@ async function initialize() {
       if (!button) throw new Error('Hero consultation button missing');
       scene = createWater(canvas.value, button);
     }
+    await scene.ready;
+    if (disposed) return;
     resize = new ResizeObserver(() => {
       if (!host.value || !scene) return;
       scene.resize(host.value.clientWidth, host.value.clientHeight);
       if (motion.matches && visible && !document.hidden) scene.render(0);
     });
     scene.resize(host.value!.clientWidth, host.value!.clientHeight);
+    // Upload textures and compile shaders in a real first frame before revealing.
+    // Time remains at zero so the poster and the live scene share the same pose.
+    scene.render(0);
+    ready.value = true;
     resize.observe(host.value!);
     sync();
   } catch (error) {
@@ -90,4 +98,5 @@ onBeforeUnmount(() => {
 <style scoped>
 .scene-background { position: absolute; inset: 0; width: 100%; height: 100%; background-size: cover; background-position: center; pointer-events: none; }
 canvas { display: block; width: 100%; height: 100%; }
+.scene-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 </style>

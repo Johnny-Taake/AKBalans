@@ -5,6 +5,12 @@ import metalReference from './assets/top-metal-reference.png';
 import contactReference from './assets/top-contact.png';
 
 export function createTop(canvas) {
+const manager = new THREE.LoadingManager();
+const texturesReady = new Promise((resolve, reject) => {
+  manager.onLoad = resolve;
+  manager.onError = url => reject(new Error(`Unable to load top texture: ${url}`));
+});
+const loader = new THREE.TextureLoader(manager);
 let innerWidth = canvas.clientWidth, innerHeight = canvas.clientHeight;
 
 // A clean plate extracted from the video sits behind the live, transparent 3D render.
@@ -54,10 +60,10 @@ profile.push(...points.slice(10,14));
 profile.push(...new THREE.SplineCurve(points.slice(14)).getPoints(180));
 const pivot = new THREE.Group(); scene.add(pivot);
 const spinning = new THREE.Group(); pivot.add(spinning); pivot.scale.set(1.10,1.12,1.10);
-const metalPhoto=new THREE.TextureLoader().load(metalReference);
+const metalPhoto=loader.load(metalReference);
 metalPhoto.colorSpace=THREE.SRGBColorSpace;
 metalPhoto.anisotropy=renderer.capabilities.getMaxAnisotropy();
-const tableReflection=new THREE.TextureLoader().load(background);
+const tableReflection=loader.load(background);
 tableReflection.colorSpace=THREE.SRGBColorSpace;
 tableReflection.anisotropy=renderer.capabilities.getMaxAnisotropy();
 // Camera-facing projection onto a real lathed mesh. The original lighting is
@@ -172,7 +178,7 @@ castShadow.rotation.x=-Math.PI/2;castShadow.position.y=.0005;scene.add(castShado
 
 // A darkening matte extracted from the original film against the clean tabletop.
 // Anchor its upper edge at the tip; no synthetic mirrored mesh below the floor.
-const contactPhoto=new THREE.TextureLoader().load(contactReference);
+const contactPhoto=loader.load(contactReference);
 const photoContact=new THREE.Sprite(new THREE.SpriteMaterial({
   map:contactPhoto,transparent:true,depthWrite:false,depthTest:false,opacity:1,
 }));
@@ -251,6 +257,7 @@ function renderExposure(){
 let time=0;
 const speed=1;
 return {
+  ready: texturesReady,
   resize(width,height) {
     innerWidth=width;innerHeight=height;
     camera.aspect=width/height;

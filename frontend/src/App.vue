@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import Services from "./pages/services/Services.vue";
 import Reviews from "./pages/reviews/Reviews.vue";
 import Contacts from "./pages/contacts/Contacts.vue";
@@ -11,6 +11,29 @@ import FAQ from "./pages/faq/FAQ.vue";
 import Home from "./pages/home/Home.vue";
 import GlassNav from "@/components/nav/GlassNav.vue";
 import FloatingBurger from "@/components/nav/FloatingBurger.vue";
+
+const pages = ref<HTMLElement | null>(null);
+const scrollStorageKey = `ak-balans:scroll:${location.pathname}${location.search}`;
+
+const saveScrollPosition = () => {
+  if (!pages.value) return;
+  try {
+    sessionStorage.setItem(scrollStorageKey, String(pages.value.scrollTop));
+  } catch {
+    // Storage may be unavailable in restricted browser modes.
+  }
+};
+
+const readScrollPosition = (): number | undefined => {
+  try {
+    const saved = sessionStorage.getItem(scrollStorageKey);
+    if (saved === null) return undefined;
+    const position = Number(saved);
+    return Number.isFinite(position) && position >= 0 ? position : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 const sections = [
   "home",
@@ -85,10 +108,18 @@ const handleKeyDown = (e: KeyboardEvent) => {
 
 onMounted(() => {
   window.addEventListener("keydown", handleKeyDown);
+  window.addEventListener("pagehide", saveScrollPosition);
+
+  const container = pages.value;
+  const position = readScrollPosition();
+  if (container && position !== undefined) {
+    container.scrollTo({ top: position, behavior: "instant" });
+  }
 });
 
 onUnmounted(() => {
   window.removeEventListener("keydown", handleKeyDown);
+  window.removeEventListener("pagehide", saveScrollPosition);
 });
 </script>
 
@@ -96,7 +127,7 @@ onUnmounted(() => {
   <router-view />
   <GlassNav />
   <FloatingBurger class="floating-burger" />
-  <main class="pages">
+  <main ref="pages" class="pages" @scroll.passive="saveScrollPosition">
     <section id="home" class="screen section">
       <Home />
     </section>
