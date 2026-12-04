@@ -1,21 +1,6 @@
 <template>
   <section class="hero">
-    <video
-      autoplay muted loop playsinline webkit-playsinline
-      :controls="false"
-      disablepictureinpicture
-      disableremoteplayback
-      controlslist="nodownload nofullscreen noremoteplayback"
-      aria-hidden="true"
-      tabindex="-1"
-      @error="handleVideoError"
-      class="hero__video background-video"
-      :poster="heroBg"
-    >
-      <source :src="backgroundVideo" type="video/mp4">
-    </video>
-    <div v-if="videoError" class="hero__image" :style="{ backgroundImage: `url(${heroBg})` }">
-    </div>
+    <SceneBackground kind="water" :fallback="heroBg" />
 
     <div class="hero__inner">
       <h1 class="hero__title" >
@@ -30,18 +15,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import SceneBackground from '@/components/ui/SceneBackground.vue'
 import ContactCta from '@/components/ui/ContactCta.vue'
-import heroBg from '@/assets/images/background-hero.jpg'
-import backgroundVideo from '@/assets/videos/background-water.mov'
+import heroBg from '@/animations/assets/hero-water-fallback.jpg'
+
 
 const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
-const videoError = ref(false)
-
-const handleVideoError = () => {
-  videoError.value = true
-}
-
 </script>
 
 <style scoped>

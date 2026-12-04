@@ -3,30 +3,7 @@
     class="homepage relative min-h-[100svh] w-full overflow-hidden text-white"
     aria-label="Home"
   >
-    <video
-      v-if="useVideo"
-      autoplay
-      muted
-      loop
-      playsinline
-      webkit-playsinline
-      :controls="false"
-      disablepictureinpicture
-      disableremoteplayback
-      controlslist="nodownload nofullscreen noremoteplayback"
-      aria-hidden="true"
-      tabindex="-1"
-      @error="handleVideoError"
-      class="background-video absolute inset-0 w-full h-full object-cover"
-      :poster="backgroundImage"
-    >
-      <source :src="backgroundVideo" type="video/mp4" />
-    </video>
-    <div
-      v-if="!useVideo || videoError"
-      class="absolute inset-0 w-full h-full bg-cover bg-center"
-      :style="{ backgroundImage: `url(${backgroundImage})` }"
-    ></div>
+    <SceneBackground kind="top" :fallback="backgroundImage" />
 
     <div
       class="absolute inset-0 pointer-events-none bg-gradient-to-tr from-black/60 via-black/30 to-transparent z-0"
@@ -69,22 +46,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import SceneBackground from "@/components/ui/SceneBackground.vue";
 import FirstPageHeader from "@/components/layout/FirstPageHeader.vue";
 import ContactCta from "@/components/ui/ContactCta.vue";
-import backgroundImage from "@/assets/images/Balance.jpg";
-import backgroundVideo from "@/assets/videos/background-home.mov";
+import backgroundImage from "@/animations/assets/background.png";
+
 
 const tags = ["Бухгалтерия", "Налоги", "Кадры", "Документы"];
 const baseUrl = import.meta.env.VITE_APP_API_BASE_URL;
 
-const useVideo = ref(true);
-const videoError = ref(false);
-
-const handleVideoError = () => {
-  videoError.value = true;
-  useVideo.value = false;
-};
 </script>
 
 <style scoped>
