@@ -10,7 +10,9 @@ export default defineConfig(({ mode }) => {
       name: 'inline-loading-screen',
       transformIndexHtml(html: string) {
         const css = readFileSync(new URL('./public/loading-screen.css', import.meta.url), 'utf8')
+        const motion = readFileSync(new URL('./public/logo-motion.css', import.meta.url), 'utf8')
         return html.replace('<link rel="stylesheet" href="/loading-screen.css" />', `<style>${css}</style>`)
+          .replace('<link rel="stylesheet" href="/logo-motion.css" />', `<style>${motion}</style>`)
       },
     }],
     css: {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { About } from "@/types";
-import aboutLogo from "@/assets/images/logo_texture.webp";
+import AnimatedAboutLogo from "@/components/ui/AnimatedAboutLogo.vue";
 import backgroundImage from "@/assets/images/background-texture.webp";
 
 defineProps<{ data: About }>();
@@ -20,7 +20,7 @@ defineProps<{ data: About }>();
         </div>
 
         <div class="about__right">
-          <img class="about__image" :src="aboutLogo" alt="Логотип" loading="lazy" />
+          <AnimatedAboutLogo class="about__image" />
         </div>
 
         <div class="about__stats">

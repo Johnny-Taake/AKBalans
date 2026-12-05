@@ -25,17 +25,7 @@
 .site-loader__orbit {
   transform-box: view-box;
   transform-origin: 120px 142px;
-  animation: loader-roll var(--loader-cycle) infinite;
-  /* Start at the end of the idle phase; keep that pause on subsequent laps. */
-  animation-delay: calc(var(--loader-cycle) * -.2);
-}
-/* Continuous lap, uphill glide, then a smaller rise on the opposite side.
-   Cross the bottom without stopping; settle only after the second reversal. */
-@keyframes loader-roll {
-  0%, 20% { transform: rotate(0deg); animation-timing-function: cubic-bezier(.42, 0, .36, 1); }
-  72% { transform: rotate(388deg); animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
-  86% { transform: rotate(350deg); animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
-  96%, 100% { transform: rotate(360deg); }
+  animation: brand-roll var(--loader-cycle) linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .site-loader *, .site-loader *::after { animation: none !important; }
