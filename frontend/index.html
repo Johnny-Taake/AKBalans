@@ -31,8 +31,26 @@
   <div id="site-loader" class="site-loader" role="status" aria-label="Загрузка сайта">
     <div class="site-loader__content" aria-hidden="true">
       <p class="site-loader__brand">АК БАЛАНС</p>
-      <p class="site-loader__caption">Равновесие в деталях</p>
-      <div class="site-loader__track"></div>
+      <p class="site-loader__caption">идет загрузка...</p>
+      <svg class="site-loader__logo" viewBox="0 0 240 220" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="loader-triangle" x2="1" y2="1">
+            <stop stop-color="#e2ded2"/><stop offset="1" stop-color="#928978"/>
+          </linearGradient>
+          <radialGradient id="loader-well" cx="65%" cy="25%" r="85%">
+            <stop stop-color="#716a5e"/><stop offset="1" stop-color="#37352f"/>
+          </radialGradient>
+          <radialGradient id="loader-ball" cx="70%" cy="25%" r="80%">
+            <stop stop-color="#f4f1e7"/><stop offset=".5" stop-color="#d1cbbb"/><stop offset="1" stop-color="#8a8171"/>
+          </radialGradient>
+        </defs>
+        <path d="M120 8 230 207H10Z" fill="url(#loader-triangle)"/>
+        <circle cx="120" cy="142" r="65" fill="url(#loader-well)"/>
+        <g class="site-loader__orbit">
+          <circle cx="119" cy="173" r="34" fill="#191b1c" opacity=".3"/>
+          <circle cx="120" cy="172" r="35" fill="url(#loader-ball)"/>
+        </g>
+      </svg>
     </div>
   </div>
     <script>

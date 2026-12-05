@@ -4,8 +4,7 @@
   --loader-bg: #191b1c;
   --loader-ink: #edeae3;
   --loader-metal: #bcb3a0;
-  --loader-blue: #226690;
-  --loader-cycle: 2.8s;
+  --loader-cycle: 5.6s;
   position: fixed;
   inset: 0;
   z-index: 10000;
@@ -20,13 +19,26 @@
 .site-loader[hidden] { display: none; }
 .site-loader__content { display: grid; justify-items: center; padding: 32px; }
 .site-loader__brand { margin: 0; font-size: clamp(30px, 6vw, 42px); font-weight: 400; letter-spacing: .16em; padding-left: .16em; line-height: 1.2; }
-.site-loader__caption { margin: 18px 0 0; font: 11px/1.5 Arial, sans-serif; letter-spacing: .25em; text-transform: uppercase; color: #c1bdb4; }
-.site-loader__track { width: 112px; height: 1px; margin-top: 36px; background: #bcb3a02e; overflow: hidden; }
-.site-loader__track::after { content: ''; display: block; width: 48px; height: 1px; background: var(--loader-metal); animation: loader-travel 1.8s ease-in-out infinite; }
-@keyframes loader-travel { 0% { transform: translateX(-48px); opacity: 0; } 25%, 75% { opacity: 1; } 100% { transform: translateX(112px); opacity: 0; } }
+.site-loader__caption { margin: 18px 0 0; font: 11px/1.5 Arial, sans-serif; letter-spacing: .25em; color: #c1bdb4; }
+/* The ball rests at the base of the circular well within the triangle. */
+.site-loader__logo { display: block; width: clamp(144px, 34vw, 208px); height: auto; margin-top: 32px; overflow: visible; }
+.site-loader__orbit {
+  transform-box: view-box;
+  transform-origin: 120px 142px;
+  animation: loader-roll var(--loader-cycle) infinite;
+  /* Start at the end of the idle phase; keep that pause on subsequent laps. */
+  animation-delay: calc(var(--loader-cycle) * -.2);
+}
+/* Continuous lap, uphill glide, then a smaller rise on the opposite side.
+   Cross the bottom without stopping; settle only after the second reversal. */
+@keyframes loader-roll {
+  0%, 20% { transform: rotate(0deg); animation-timing-function: cubic-bezier(.42, 0, .36, 1); }
+  72% { transform: rotate(388deg); animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
+  86% { transform: rotate(350deg); animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
+  96%, 100% { transform: rotate(360deg); }
+}
 @media (prefers-reduced-motion: reduce) {
   .site-loader *, .site-loader *::after { animation: none !important; }
-  .site-loader__track::after { transform: translateX(32px); }
 }
 
 /* Visibility delay only: never delays readiness or dismissal. */
