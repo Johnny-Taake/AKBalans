@@ -50,14 +50,14 @@ import { isValidEmail } from "@/utils/email";
 
 <style scoped>
 .contacts-section {
-  padding-top: var(--section-footer-space);
+  padding-top: var(--section-title-top);
   overflow-x: clip;
   --contacts-map-h: clamp(260px, 40vh, 420px);
 }
 
 @media (max-width: 800px) {
   .contacts-section {
-    padding-top: var(--section-footer-space);
+    padding-top: var(--section-title-top);
   }
 }
 
@@ -131,6 +131,11 @@ import { isValidEmail } from "@/utils/email";
   padding: 15px 0;
 }
 
+/* The title already supplies the shared 2rem gap. */
+.contacts__title + .contacts__row {
+  padding-top: 0;
+}
+
 .contacts__label {
   font-size: var(--text-lg);
   font-weight: 500;
@@ -185,6 +190,9 @@ import { isValidEmail } from "@/utils/email";
 
   .contacts {
     height: 100%;
+    /* Constrain the row itself, not just its children: percentage map heights
+       and its optical top offset must not grow an implicit auto-sized row. */
+    grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
     padding-bottom: 0;
     min-height: 0;
@@ -207,7 +215,10 @@ import { isValidEmail } from "@/utils/email";
   }
 
   .contacts__content {
+    /* Avoid a second scrollbar caused by horizontal/subpixel overflow. */
+    overflow-x: hidden;
     overflow-y: auto;
+    padding-bottom: 0;
     overscroll-behavior-y: auto;
     -webkit-overflow-scrolling: touch;
   }

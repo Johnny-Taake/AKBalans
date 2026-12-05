@@ -110,3 +110,19 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
   }
 }
 </style>
+
+<style scoped>
+.hero__cta :deep(.contact-cta > .open-cta),
+.hero__cta :deep(.open-cta) {
+  transition: transform 180ms ease-out, background 200ms ease, color 200ms ease;
+}
+.hero__cta :deep(.open-cta.is-water-pressed:not(:disabled)) {
+  transform: translateY(5px) scale(.97);
+  transition-duration: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero__cta :deep(.open-cta.is-water-pressed:not(:disabled)) {
+    transform: none;
+  }
+}
+</style>

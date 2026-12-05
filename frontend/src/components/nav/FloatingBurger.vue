@@ -109,7 +109,7 @@ const shouldShow = computed(() => {
 
 .burger-button--below-home {
   /* Section titles start at 3rem and use the shared h1 line-height of 1.05. */
-  --burger-center-y: calc(3rem + var(--h1) * 1.05 / 2);
+  --burger-center-y: calc(var(--section-title-top) + var(--h1) * 1.05 / 2);
 }
 
 .burger-button__icon {

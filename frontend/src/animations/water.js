@@ -44,45 +44,53 @@ export function createWater(canvas, button) {
   on('pointerenter',event=>{activity();if(event.pointerType!=='touch')emit(.018);});
   on('pointerleave',activity);
   on('focus',()=>{activity();if(button.matches(':focus-visible'))emit(.014);});
-  let touchPointer=null, touchGesture=false, cancelledTouch=false;
+  let pressedPointer=null, pointerGesture=false, cancelledPress=false, isTouchPress=false;
   const insideButton=event=>{
     const rect=button.getBoundingClientRect();
     return event.clientX>=rect.left && event.clientX<=rect.right
       && event.clientY>=rect.top && event.clientY<=rect.bottom;
   };
   on('pointerdown',event=>{
-    if(!event.isPrimary)return;
-    touchGesture=event.pointerType==='touch';
-    cancelledTouch=false;
-    if(!touchGesture)return;
-    touchPointer=event.pointerId;
+    if(!event.isPrimary || event.button!==0)return;
+    pointerGesture=true;
+    isTouchPress=event.pointerType==='touch';
+    cancelledPress=false;
+    pressedPointer=event.pointerId;
+    button.classList.add('is-water-pressed');
     activity();emit(.036);
   });
-  const trackTouch=event=>{
-    if(event.pointerId!==touchPointer)return;
-    if(!insideButton(event))cancelledTouch=true;
+  const trackPress=event=>{
+    if(event.pointerId!==pressedPointer)return;
+    if(isTouchPress && !insideButton(event))cancelledPress=true;
+    button.classList.toggle('is-water-pressed', insideButton(event) && !cancelledPress);
     activity();
   };
-  window.addEventListener('pointermove',trackTouch,{signal:events.signal,passive:true});
+  window.addEventListener('pointermove',trackPress,{signal:events.signal,passive:true});
   window.addEventListener('pointerup',event=>{
-    if(event.pointerId!==touchPointer)return;
-    trackTouch(event);touchPointer=null;
+    if(event.pointerId!==pressedPointer)return;
+    trackPress(event);
+    if(!insideButton(event))cancelledPress=true;
+    pressedPointer=null;
+    button.classList.remove('is-water-pressed');
   },{signal:events.signal,passive:true});
   window.addEventListener('pointercancel',event=>{
-    if(event.pointerId!==touchPointer)return;
-    cancelledTouch=true;touchPointer=null;activity();
+    if(event.pointerId!==pressedPointer)return;
+    cancelledPress=true;pressedPointer=null;button.classList.remove('is-water-pressed');activity();
   },{signal:events.signal,passive:true});
+  window.addEventListener('blur',()=>{
+    cancelledPress=true;pressedPointer=null;button.classList.remove('is-water-pressed');activity();
+  },{signal:events.signal});
   // Capture runs before the Vue click handler that opens the contact form.
   button.addEventListener('click',event=>{
-    if(!touchGesture || event.detail===0)return;
-    if(cancelledTouch){event.preventDefault();event.stopImmediatePropagation();}
+    if(!pointerGesture || event.detail===0)return;
+    if(cancelledPress){event.preventDefault();event.stopImmediatePropagation();}
   },{capture:true,signal:events.signal});
   on('click',event=>{
     activity();
-    if(!touchGesture || event.detail===0)emit(.036);
-    touchGesture=false;
+    if(!pointerGesture || event.detail===0)emit(.036);
+    pointerGesture=false;
   });
-  on('contextmenu',event=>{if(touchGesture)event.preventDefault();});
+  on('contextmenu',event=>{if(pointerGesture && isTouchPress)event.preventDefault();});
   on('pointermove',activity);on('keydown',activity);
   const observer=new IntersectionObserver(([entry])=>{buttonVisible=entry.isIntersecting && entry.intersectionRatio>=.8;activity();},{threshold:[0,.8]});
   observer.observe(button);
@@ -97,14 +105,14 @@ export function createWater(canvas, button) {
     },
     render(dt) {
       time+=dt;
-      if(touchPointer!==null)idle.activity(time);
+      if(pressedPointer!==null)idle.activity(time);
       const state=idle.update(time,buttonVisible&&!motion.matches&&dt>0);
       button.style.translate=`0 ${state.offset}px`;
       for(let i=0;i<state.pulses;i++)emit(.016);
       simulation.update(dt,time);water.update(time,simulation.fade(time),impact);renderer.render(scene,camera);
     },
     dispose() {
-      observer.disconnect();events.abort();button.style.translate='';
+      observer.disconnect();events.abort();button.style.translate='';button.classList.remove('is-water-pressed');
       simulation.gpu.dispose();disposeScene(scene);renderer.dispose();
     },
   };

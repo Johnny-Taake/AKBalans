@@ -2,7 +2,7 @@
   <section ref="sectionEl" class="faq">
     <div class="container">
       <div class="faq__inner">
-        <h2 class="faq__title h1 title-wrap mb-10" :style="{ color: 'var(--white)' }">
+        <h2 class="faq__title h1 title-wrap mb-8" :style="{ color: 'var(--white)' }">
           ОТВЕТЫ
         </h2>
         <div class="faq__list">
@@ -141,7 +141,7 @@ const toggle = async (i: number) => {
 }
 
 .faq__title {
-  padding-top: 3rem;
+  padding-top: var(--section-title-top);
 }
 
 .faq__inner {
@@ -162,7 +162,7 @@ const toggle = async (i: number) => {
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
 
-  padding-bottom: 3rem;
+  padding-bottom: var(--section-footer-space);
   scroll-padding-bottom: 24px;
   scroll-padding-top: var(--header-h, 16px);
 }

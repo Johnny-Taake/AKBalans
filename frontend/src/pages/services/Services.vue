@@ -3,8 +3,7 @@
     <section class="services">
       <div class="container">
         <h1
-          class="h1 mb-10 pt-3 pb-3"
-          :style="{ color: 'var( --blue-primary)', paddingTop: '3rem' }"
+          class="h1"
         >
           УСЛУГИ
         </h1>
@@ -123,15 +122,17 @@ watch(isOpen, (now, prev) => {
   display: flex;
   flex-direction: column;
   min-height: inherit;
+  padding-bottom: var(--section-footer-space);
 }
 
 .services h1 {
   color: var(--blue-primary);
+  padding-top: var(--section-title-top);
   margin: 0;
 }
 
 .services > .container {
-  gap: clamp(12px, 2vw, 24px);
+  gap: 2rem;
 }
 
 .grid {
@@ -141,10 +142,7 @@ watch(isOpen, (now, prev) => {
 
   width: min(1280px, 100%);
   margin-inline: auto;
-  margin-block: auto;
-
-  margin-bottom: 3rem;
-  margin-top: 0.25rem;
+  margin-block: 0;
 }
 
 @media (max-width: 1000px) {
@@ -158,8 +156,7 @@ watch(isOpen, (now, prev) => {
     grid-template-columns: 1fr;
     row-gap: 10px;
     column-gap: 0;
-    padding-top: 1rem;
-    padding-bottom: 2rem;
+    padding-block: 0;
     margin: 0;
   }
 
