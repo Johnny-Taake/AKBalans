@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, useId } from 'vue';
+import { prepareBallLighting } from '@/utils/ballLighting';
 import logo from '@/assets/images/logo_texture.webp';
 import recessPlate from '@/assets/images/logo-recess-plate.webp';
 
 const clipId = `about-logo-${useId()}`;
 const element = ref<SVGSVGElement>();
 const running = ref(false);
+const ballLayers = ref<{ light: string; grain: string }>();
 let observer: IntersectionObserver | undefined;
 let inView = false;
 const sync = () => { running.value = inView && !document.hidden; };
 
 onMounted(() => {
+  void prepareBallLighting().then(layers => { ballLayers.value = layers; }).catch(() => { /* Keep original sphere if preparation fails. */ });
   observer = new IntersectionObserver(([entry]) => {
     inView = Boolean(entry?.isIntersecting);
     sync();
@@ -69,13 +72,17 @@ onBeforeUnmount(() => {
             <g class="animated-about-logo__counter">
               <g transform="scale(.0045662100456621 .0051813471502591) translate(-800 -1173)">
                 <g :filter="`url(#${clipId}-shadow)`">
-                  <g transform="translate(800 1173) scale(254 257)">
-                    <g class="animated-about-logo__spin">
-                      <g transform="scale(.0039370078740157 .0038910505836576) translate(-800 -1173)">
-                        <image :href="logo" width="1600" height="1600" :clip-path="`url(#${clipId}-ball)`" />
+                  <g v-if="ballLayers" :clip-path="`url(#${clipId}-ball)`" style="isolation: isolate">
+                    <image :href="ballLayers.light" x="546" y="916" width="508" height="514" />
+                    <g style="mix-blend-mode: soft-light">
+                      <g transform="translate(800 1173) scale(254 257)">
+                        <g class="animated-about-logo__spin">
+                          <image :href="ballLayers.grain" x="-1" y="-1" width="2" height="2" />
+                        </g>
                       </g>
                     </g>
                   </g>
+                  <image v-else :href="logo" width="1600" height="1600" :clip-path="`url(#${clipId}-ball)`" />
                 </g>
               </g>
             </g>
