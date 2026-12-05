@@ -1,5 +1,5 @@
 <template>
-  <section class="faq">
+  <section ref="sectionEl" class="faq">
     <div class="container">
       <div class="faq__inner">
         <h2 class="faq__title h1 title-wrap mb-10" :style="{ color: 'var(--white)' }">
@@ -46,6 +46,25 @@ const itemEls = ref<HTMLElement[]>([])
 const qBtnEls = ref<HTMLButtonElement[]>([])
 
 const EXPAND_MS = 300
+const sectionEl = ref<HTMLElement>()
+let focusTimer: number | undefined
+
+function revealWithinFaq(el: HTMLElement, center = false) {
+  const section = sectionEl.value
+  const scroller = section?.closest<HTMLElement>('.pages')
+  if (!section || !scroller) return
+  const viewport = scroller.getBoundingClientRect()
+  const rect = el.getBoundingClientRect()
+  const bottom = viewport.top + scroller.clientHeight
+  if (rect.top >= viewport.top && rect.bottom <= bottom) return
+  const bounds = section.getBoundingClientRect()
+  const min = Math.max(0, scroller.scrollTop + bounds.top - viewport.top)
+  const max = Math.max(min, scroller.scrollTop + bounds.bottom - bottom)
+  const delta = center
+    ? rect.top + rect.height / 2 - (viewport.top + scroller.clientHeight / 2)
+    : rect.top < viewport.top ? rect.top - viewport.top : rect.bottom - bottom
+  scroller.scrollTo({ top: Math.max(min, Math.min(max, scroller.scrollTop + delta)), behavior: 'smooth' })
+}
 
 function toEl(el: Element | ComponentPublicInstance | null): HTMLElement | null {
   return (el as ComponentPublicInstance | null)?.$el
@@ -81,11 +100,13 @@ onMounted(async () => {
   window.addEventListener('resize', measure)
 })
 onBeforeUnmount(() => {
+  window.clearTimeout(focusTimer)
   window.removeEventListener('resize', measure)
   ro?.disconnect()
 })
 
 const toggle = async (i: number) => {
+  window.clearTimeout(focusTimer)
   const opening = openIndex.value !== i
   openIndex.value = opening ? i : null
   await nextTick()
@@ -93,31 +114,14 @@ const toggle = async (i: number) => {
 
   if (!opening) return
 
-  const itemEl = itemEls.value[i]
-  if (itemEl) {
-    const rect = itemEl.getBoundingClientRect()
-    const viewportHeight = window.innerHeight
-    const isFullyVisible = rect.top >= 0 && rect.bottom <= viewportHeight
+  const button = qBtnEls.value[i]
+  if (button) revealWithinFaq(button)
 
-    if (!isFullyVisible) {
-      qBtnEls.value[i]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
-    }
-  }
-
-  window.setTimeout(() => {
+  focusTimer = window.setTimeout(() => {
+    if (!isOpen(i)) return
     const answerEl = answerFocusEls.value[i]
-    if (answerEl) {
-      const rect = answerEl.getBoundingClientRect()
-      const viewportHeight = window.innerHeight
-      const isVisible = rect.top >= 0 && rect.bottom <= viewportHeight
-
-      if (!isVisible) {
-        answerEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
-      }
-    }
-    requestAnimationFrame(() => {
-      (answerFocusEls.value[i] ?? qBtnEls.value[i])?.focus({ preventScroll: true })
-    })
+    if (answerEl) revealWithinFaq(answerEl, true)
+    ;(answerEl ?? qBtnEls.value[i])?.focus({ preventScroll: true })
   }, EXPAND_MS + 40)
 }
 </script>
