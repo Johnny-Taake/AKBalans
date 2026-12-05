@@ -3,6 +3,7 @@
   --header-row-height: 5rem;
   --header-row-padding-top: 1rem;
   --page-max: 1300px;
+  --section-footer-space: clamp(24px, 4vw, 48px);
   --pad-x: clamp(16px, 4vw, 32px);
   /* TODO: implement */
   --content-max: 720px;

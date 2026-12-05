@@ -46,8 +46,9 @@ export function useContactForm() {
 
   const isEmailValid = computed(() => !!state.email && EMAIL_RE.test(state.email))
   const isPhoneValid = computed(() => !state.phone || PHONE_RE.test(state.phone))
+  const isMessageValid = computed(() => state.message.trim().length > 0)
   const canSubmit = computed(() =>
-    !!state.name && isEmailValid.value && isPhoneValid.value && state.consent && !state.loading
+    !!state.name && isEmailValid.value && isPhoneValid.value && isMessageValid.value && state.consent && !state.loading
   )
 
   function open() {
@@ -99,6 +100,7 @@ export function useContactForm() {
     state,
     isEmailValid,
     isPhoneValid,
+    isMessageValid,
     canSubmit,
     open,
     close,

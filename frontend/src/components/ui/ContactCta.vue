@@ -31,7 +31,7 @@
 
           <form class="form" @submit.prevent="onSubmit">
             <div class="form__row">
-              <label class="form__label" for="name">Ваше имя</label>
+              <label class="form__label" for="name">Ваше имя *</label>
               <input
                 id="name"
                 ref="firstFieldRef"
@@ -51,7 +51,7 @@
             </div>
 
             <div class="form__row">
-              <label class="form__label" for="email">Email</label>
+              <label class="form__label" for="email">Email *</label>
               <input
                 id="email"
                 class="input"
@@ -93,17 +93,23 @@
             </div>
 
             <div class="form__row">
-              <label class="form__label" for="message">Сообщение</label>
+              <label class="form__label" for="message">Сообщение *</label>
               <textarea
                 id="message"
                 class="textarea"
+                required
+                :class="{ 'is-invalid': state.touched.message && !isMessageValid }"
+                :aria-invalid="state.touched.message && !isMessageValid ? 'true' : 'false'"
                 rows="4"
                 v-model.trim="state.message"
-                placeholder="Кратко опишите задачу"
+                placeholder="Кратко опишите задачу или укажите дополнительные способы связи"
                 :disabled="state.loading"
                 @blur="state.touched.message = true"
-                aria-describedby="message-help"
+                :aria-describedby="state.touched.message && !isMessageValid ? 'message-error message-help' : 'message-help'"
               />
+              <small v-if="state.touched.message && !isMessageValid" id="message-error" class="form__hint form__hint--error">
+                Опишите задачу или укажите дополнительные способы связи
+              </small>
               <small id="message-help" class="form__hint form__hint--muted">
                 Можно добавить ссылки на ваши соцсети (например: Max, VK)
               </small>
@@ -223,6 +229,7 @@ const {
   state,
   isEmailValid,
   isPhoneValid,
+  isMessageValid,
   canSubmit,
   open,
   close,
@@ -355,7 +362,7 @@ async function onSubmit() {
       subject: `Заявка на консультацию — ${state.name} <${state.email}>`,
       message: `Имя: ${state.name}\nEmail: ${state.email}${
         state.phone ? `\nТелефон: ${state.phone}` : ""
-      }\n\nСообщение:\n${state.message || "—"}`,
+      }\n\nСообщение:\n${state.message}`,
     };
 
     const apiBase = props.baseUrl ?? import.meta.env.VITE_APP_API_BASE_URL;

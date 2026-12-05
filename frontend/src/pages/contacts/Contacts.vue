@@ -50,14 +50,14 @@ import { isValidEmail } from "@/utils/email";
 
 <style scoped>
 .contacts-section {
-  padding-top: 3rem;
+  padding-top: var(--section-footer-space);
   overflow-x: clip;
   --contacts-map-h: clamp(260px, 40vh, 420px);
 }
 
 @media (max-width: 800px) {
   .contacts-section {
-    padding-top: 3rem;
+    padding-top: var(--section-footer-space);
   }
 }
 
@@ -68,7 +68,7 @@ import { isValidEmail } from "@/utils/email";
   align-items: start;
   overflow-x: clip;
   grid-template-areas: "map content";
-  padding-bottom: 2rem;
+  padding-bottom: 0;
 }
 
 .contacts>* {
@@ -165,8 +165,7 @@ import { isValidEmail } from "@/utils/email";
 }
 
 .contacts__tagline {
-  padding-bottom: 2rem;
-  padding-top: 1rem;
+  padding: var(--section-footer-space) var(--pad-x);
   text-align: center;
   letter-spacing: 0.04em;
   opacity: 0.9;
@@ -179,10 +178,9 @@ import { isValidEmail } from "@/utils/email";
     min-height: unset;
 
     display: grid;
-    grid-template-rows: 1fr var(--contacts-tagline-h);
+    grid-template-rows: minmax(0, 1fr) auto;
 
     --contacts-map-h: 100%;
-    --contacts-tagline-h: clamp(56px, 10vh, 120px);
   }
 
   .contacts {
@@ -193,7 +191,10 @@ import { isValidEmail } from "@/utils/email";
   }
 
   .contacts__map {
-    height: 100%;
+    /* Align with the visible capitals, below the heading font's ascender space. */
+    --map-title-offset: calc(var(--h1) * .2);
+    margin-top: var(--map-title-offset);
+    height: calc(100% - var(--map-title-offset));
     min-height: 0;
   }
 
@@ -213,9 +214,7 @@ import { isValidEmail } from "@/utils/email";
 
   .contacts__tagline {
     height: auto;
-    min-height: var(--contacts-tagline-h);
     margin: 0;
-    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;

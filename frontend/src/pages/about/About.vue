@@ -14,7 +14,7 @@ defineProps<{ data: About }>();
       <div class="about__inner">
         <div class="about__left">
           <h1 class="about__title h1 title-wrap mb-8">О КОМПАНИИ</h1>
-          <div class="about__text text-md stack">
+          <div class="about__text text-md">
             <p v-for="(p, i) in data.articles" :key="i">{{ p }}</p>
           </div>
         </div>
@@ -73,7 +73,7 @@ defineProps<{ data: About }>();
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 3rem 20px 40px 40px;
+  padding: 3rem 20px 0 40px;
   min-height: 0;
   overflow: hidden;
 }
@@ -89,8 +89,7 @@ defineProps<{ data: About }>();
 }
 
 .about__stats {
-  --pad-top: clamp(16px, 4vh, 48px);
-  --pad-bottom: clamp(24px, 6vh, 80px);
+  --stats-pad-block: var(--section-footer-space);
   --pad-inline: clamp(12px, 4vw, 40px);
   --gap: clamp(8px, 2.5vw, 24px);
 
@@ -101,15 +100,12 @@ defineProps<{ data: About }>();
   justify-items: center;
   gap: var(--gap);
 
-  padding-top: var(--pad-top);
-  padding-bottom: var(--pad-bottom);
+  padding-block: var(--stats-pad-block);
   padding-inline: var(--pad-inline);
 }
 
 @media (max-height: 800px) {
   .about__stats {
-    --pad-top: clamp(12px, 2vh, 24px);
-    --pad-bottom: clamp(16px, 3vh, 32px);
     --gap: clamp(6px, 1.5vh, 16px);
   }
 
@@ -120,8 +116,6 @@ defineProps<{ data: About }>();
 
 @media (min-width: 1600px) and (min-height: 900px) {
   .about__stats {
-    --pad-top: clamp(24px, 5vh, 64px);
-    --pad-bottom: clamp(32px, 6vh, 96px);
     --gap: clamp(12px, 2vw, 20px);
   }
 }
@@ -142,8 +136,6 @@ defineProps<{ data: About }>();
   display: grid;
   gap: 22px;
   max-width: 62ch;
-  font-size: var(--text-md);
-  line-height: 1.6;
   color: var(--black);
   overflow-y: auto;
   padding-right: 10px;
@@ -176,6 +168,9 @@ defineProps<{ data: About }>();
   height: auto;
   max-height: calc(100% - 3rem);
   object-fit: contain;
+  /* The SVG has 165 transparent units below its 1435-unit base.
+     Exclude that empty strip from spacing without scaling the artwork. */
+  margin-bottom: max(-58px, -10.3125%);
   user-select: none;
   pointer-events: none;
 }
@@ -242,11 +237,12 @@ defineProps<{ data: About }>();
   .about__image {
     margin-top: 0;
     max-height: 300px;
+    margin-bottom: max(-31px, -10.3125%);
   }
 
   .about__stats {
     row-gap: 16px;
-    padding: 0 16px 24px;
+    padding: 24px 16px;
     justify-items: stretch;
   }
 
