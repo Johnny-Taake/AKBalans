@@ -3,7 +3,7 @@
     class="homepage relative min-h-[100svh] w-full overflow-hidden text-white"
     aria-label="Home"
   >
-    <SceneBackground kind="top" :fallback="backgroundImage" />
+    <RecordedTop />
 
     <div
       class="absolute inset-0 pointer-events-none bg-gradient-to-tr from-black/60 via-black/30 to-transparent z-0"
@@ -46,15 +46,9 @@
 </template>
 
 <script setup lang="ts">
-import SceneBackground from "@/components/ui/SceneBackground.vue";
+import RecordedTop from "@/components/ui/RecordedTop.vue";
 import FirstPageHeader from "@/components/layout/FirstPageHeader.vue";
 import ContactCta from "@/components/ui/ContactCta.vue";
-import backgroundImage from "@/animations/assets/background.png";
-// Archived poster technique (disabled):
-// import topPoster from "@/animations/assets/top-poster.png";
-// <SceneBackground kind="top" :fallback="backgroundImage" :poster="topPoster" />
-
-
 const tags = ["Бухгалтерия", "Налоги", "Кадры", "Документы"];
 const baseUrl = import.meta.env.VITE_APP_API_BASE_URL;
 

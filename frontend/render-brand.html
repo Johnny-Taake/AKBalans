@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="/logo-motion.css"><style>html,body{margin:0;background:transparent}svg{display:block;width:632px;height:607px}</style></head><body><div id="render"></div><script type="module">
+// Development-only entry: not referenced by the application or production build.
+if (new URLSearchParams(location.search).get('kind') === 'top') {
+  const { createTop } = await import('./src/animations/top.js');
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'width:1280px;height:752px';
+  document.body.append(canvas);
+  window.renderScene = createTop(canvas);
+  await window.renderScene.ready;
+  window.renderScene.resize(1280, 752);
+  window.renderReady = true;
+} else {
+  const { createApp } = await import('vue');
+  const { default: Logo } = await import('./src/render-source/AnimatedAboutLogoSource.vue');
+  createApp(Logo).mount('#render');
+}
+</script></body></html>

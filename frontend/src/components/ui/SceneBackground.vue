@@ -11,7 +11,7 @@
 import { onMounted, onBeforeUnmount, ref } from 'vue';
 import type { AnimationScene } from '@/animations/types';
 
-const props = defineProps<{ kind: 'top' | 'water'; fallback: string }>();
+const props = defineProps<{ kind: 'water'; fallback: string }>();
 const host = ref<HTMLDivElement>();
 const canvas = ref<HTMLCanvasElement>();
 const failed = ref(false);
@@ -55,11 +55,7 @@ async function initialize() {
   if (scene || loading || !canvas.value) return;
   loading = true;
   try {
-    if (props.kind === 'top') {
-      const { createTop } = await import('@/animations/top.js');
-      if (disposed) return;
-      scene = createTop(canvas.value);
-    } else {
+    {
       const { createWater } = await import('@/animations/water.js');
       // Allow the CTA and fallback to paint before allocating/compiling WebGL.
       await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
