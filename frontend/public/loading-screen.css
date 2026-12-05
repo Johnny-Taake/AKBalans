@@ -40,3 +40,9 @@ html:has(#site-loader):not(:has([data-preview])), html:has(#site-loader):not(:ha
 /* Opacity also hides children with their own visibility:visible (e.g. WebGL canvas).
    Do not use display:none: layout and intersection measurements must keep working. */
 #app:not([data-ready]) { opacity: 0; pointer-events: none; }
+
+/* The standalone preview does not load the application stylesheet. */
+button, button * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}

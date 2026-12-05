@@ -44,7 +44,45 @@ export function createWater(canvas, button) {
   on('pointerenter',event=>{activity();if(event.pointerType!=='touch')emit(.018);});
   on('pointerleave',activity);
   on('focus',()=>{activity();if(button.matches(':focus-visible'))emit(.014);});
-  on('click',()=>{activity();emit(.036);});
+  let touchPointer=null, touchGesture=false, cancelledTouch=false;
+  const insideButton=event=>{
+    const rect=button.getBoundingClientRect();
+    return event.clientX>=rect.left && event.clientX<=rect.right
+      && event.clientY>=rect.top && event.clientY<=rect.bottom;
+  };
+  on('pointerdown',event=>{
+    if(!event.isPrimary)return;
+    touchGesture=event.pointerType==='touch';
+    cancelledTouch=false;
+    if(!touchGesture)return;
+    touchPointer=event.pointerId;
+    activity();emit(.036);
+  });
+  const trackTouch=event=>{
+    if(event.pointerId!==touchPointer)return;
+    if(!insideButton(event))cancelledTouch=true;
+    activity();
+  };
+  window.addEventListener('pointermove',trackTouch,{signal:events.signal,passive:true});
+  window.addEventListener('pointerup',event=>{
+    if(event.pointerId!==touchPointer)return;
+    trackTouch(event);touchPointer=null;
+  },{signal:events.signal,passive:true});
+  window.addEventListener('pointercancel',event=>{
+    if(event.pointerId!==touchPointer)return;
+    cancelledTouch=true;touchPointer=null;activity();
+  },{signal:events.signal,passive:true});
+  // Capture runs before the Vue click handler that opens the contact form.
+  button.addEventListener('click',event=>{
+    if(!touchGesture || event.detail===0)return;
+    if(cancelledTouch){event.preventDefault();event.stopImmediatePropagation();}
+  },{capture:true,signal:events.signal});
+  on('click',event=>{
+    activity();
+    if(!touchGesture || event.detail===0)emit(.036);
+    touchGesture=false;
+  });
+  on('contextmenu',event=>{if(touchGesture)event.preventDefault();});
   on('pointermove',activity);on('keydown',activity);
   const observer=new IntersectionObserver(([entry])=>{buttonVisible=entry.isIntersecting && entry.intersectionRatio>=.8;activity();},{threshold:[0,.8]});
   observer.observe(button);
@@ -59,6 +97,7 @@ export function createWater(canvas, button) {
     },
     render(dt) {
       time+=dt;
+      if(touchPointer!==null)idle.activity(time);
       const state=idle.update(time,buttonVisible&&!motion.matches&&dt>0);
       button.style.translate=`0 ${state.offset}px`;
       for(let i=0;i<state.pulses;i++)emit(.016);

@@ -28,3 +28,10 @@
   display: none !important;
   -webkit-appearance: none;
 }
+
+/* Button labels and nested icons must never become a text selection. */
+:is(button, [role="button"], .btn, input[type="button"], input[type="submit"], input[type="reset"]),
+:is(button, [role="button"], .btn) * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}

@@ -43,6 +43,7 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
 
 .advantages__title {
   padding-top: 0.75rem;
+  margin-bottom: 2rem;
 }
 
 @media (max-width: 960px) {
@@ -84,7 +85,8 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
   height: 100%;
   display: grid;
   grid-template-rows: auto 1fr;
-  padding-block: var(--rhythm);
+  padding-top: var(--rhythm);
+  padding-bottom: var(--section-footer-space);
   padding-inline: clamp(20px, 3.2vw, 36px);
   margin-left: clamp(8px, 2.2vw, 24px);
   justify-items: start;
@@ -96,8 +98,8 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
   padding: 0;
   display: grid;
   row-gap: var(--rhythm);
-  align-content: space-evenly;
-  min-height: 100%;
+  align-content: start;
+  min-height: 0;
   row-gap: clamp(12px, 2vw, 26px);
 }
 
@@ -116,7 +118,7 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
 
   .advantages__panel {
     order: 2;
-    padding-bottom: 2rem;
+    padding-bottom: 0;
     padding-right: 0;
   }
 
@@ -128,8 +130,8 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
 
   .advantages__title {
     margin-top: 1rem;
-    margin-bottom: 1rem;
-    padding-bottom: 1rem;
+    margin-bottom: 2rem;
+    padding-bottom: 0;
   }
 
   .advantages__list {
@@ -138,12 +140,8 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
 }
 
 @media (min-width: 961px) {
-  .advantages__title {
-    transform: translateY(-3px);
-  }
-
   .advantages__list {
-    margin-top: 1rem;
+    margin-top: 0;
     row-gap: var(--rhythm);
   }
 }

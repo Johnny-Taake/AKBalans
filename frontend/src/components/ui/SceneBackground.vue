@@ -18,6 +18,7 @@ const failed = ref(false);
 const ready = ref(false);
 let scene: AnimationScene | undefined;
 let intersection: IntersectionObserver | undefined;
+let preparation: IntersectionObserver | undefined;
 let resize: ResizeObserver | undefined;
 let disposed = false;
 let visible = false;
@@ -60,6 +61,8 @@ async function initialize() {
       scene = createTop(canvas.value);
     } else {
       const { createWater } = await import('@/animations/water.js');
+      // Allow the CTA and fallback to paint before allocating/compiling WebGL.
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       if (disposed) return;
       const button = host.value?.parentElement?.querySelector<HTMLButtonElement>('.hero__cta .open-cta');
       if (!button) throw new Error('Hero consultation button missing');
@@ -94,12 +97,21 @@ onMounted(() => {
     sync();
   });
   intersection.observe(host.value!);
+  if (props.kind === 'water') {
+    preparation = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        preparation?.disconnect();
+        void initialize();
+      }
+    }, { root: host.value?.closest('.pages') ?? null, rootMargin: '100% 0px' });
+    preparation.observe(host.value!);
+  }
   window.addEventListener('site-ready', sync);
   document.addEventListener('visibilitychange', sync);
   motion.addEventListener('change', sync);
 });
 onBeforeUnmount(() => {
-  disposed = true;stop();intersection?.disconnect();resize?.disconnect();
+  disposed = true;stop();intersection?.disconnect();preparation?.disconnect();resize?.disconnect();
   window.removeEventListener('site-ready', sync);
   document.removeEventListener('visibilitychange', sync);
   motion.removeEventListener('change', sync);
