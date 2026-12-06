@@ -13,6 +13,55 @@ let disposed = false;
 let observer: IntersectionObserver | undefined;
 const loaded = shallowReactive<Record<string, Component>>({});
 const pending = new Map<string, Promise<void>>();
+let departingScreen: HTMLElement | undefined;
+let wheelDirection = 0;
+function resetScrollSnap() {
+  departingScreen?.classList.remove('is-departing');
+  departingScreen = undefined;
+  wheelDirection = 0;
+}
+function softenScrollSnap(event: WheelEvent) {
+  const container = pages.value;
+  if (!container || event.defaultPrevented || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  // Map zoom owns its wheel events, including handlers run later by the map API.
+  // Do not stop propagation: the map may listen on an ancestor or document.
+  if (event.target instanceof Element && event.target.closest('.ymap-wrap')) return;
+  const direction = Math.sign(event.deltaY);
+  // Leave nested scrollable content in control of its own wheel gestures.
+  for (let node = event.target instanceof Element ? event.target : null;
+    node && node !== container; node = node.parentElement) {
+    if (node instanceof HTMLElement && /auto|scroll/.test(getComputedStyle(node).overflowY)
+      && (direction > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 1)) return;
+  }
+  const start = container.scrollTop;
+  const reversed = wheelDirection !== 0 && direction !== wheelDirection;
+  if (direction !== wheelDirection) resetScrollSnap();
+  wheelDirection = direction;
+  const padding = parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
+  const maxScroll = container.scrollHeight - container.clientHeight;
+  const origin = [...container.children].find(node => {
+    const target = Math.max(0, Math.min(maxScroll, (node as HTMLElement).offsetTop - padding));
+    return Math.abs(target - start) <= 3;
+  }) as HTMLElement | undefined;
+  if (origin === departingScreen && origin) return;
+  if (!origin && !reversed) return;
+  // Release only the point we are leaving. Native easing into every other
+  // section stays intact, and reversing direction restores the previous point.
+  if (origin) {
+    departingScreen?.classList.remove('is-departing');
+    departingScreen = origin;
+    origin.classList.add('is-departing');
+  }
+  if (event.cancelable) {
+    // The browser may have already selected the old snap point for this first
+    // wheel event. Apply the same delta after releasing it; later events remain native.
+    event.preventDefault();
+    const unit = event.deltaMode === 2 ? container.clientHeight
+      : event.deltaMode === 1 ? parseFloat(getComputedStyle(container).lineHeight) || 16 : 1;
+    container.scrollTo({ top: start + event.deltaY * unit,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }
+}
 const loaders: Record<string, () => Promise<{ default: Component }>> = {
   home: () => import('./pages/home/Home.vue'),
   about: () => import('./pages/about/About.vue'),
@@ -65,6 +114,7 @@ async function loadSection(id: string): Promise<void> {
   try { await task; } finally { pending.delete(id); }
 }
 async function loadNeighborhood(id: string) {
+  resetScrollSnap();
   await loadSection(id);
   const index = sections.indexOf(id);
   await Promise.all(sections.slice(Math.max(0, index - 1), index + 2).map(loadSection));
@@ -206,6 +256,7 @@ onMounted(async () => {
 onUnmounted(() => {
   disposed = true;
   observer?.disconnect();
+  resetScrollSnap();
   window.removeEventListener("keydown", handleKeyDown);
   window.removeEventListener("pagehide", saveScrollPosition);
 });
@@ -214,7 +265,8 @@ onUnmounted(() => {
 <template>
   <GlassNav />
   <FloatingBurger class="floating-burger" />
-  <main ref="pages" class="pages" @scroll.passive="saveScrollPosition">
+  <main ref="pages" class="pages" @scroll.passive="saveScrollPosition"
+    @wheel="softenScrollSnap" @touchstart.passive="resetScrollSnap">
     <section v-for="id in sections" :key="id" :id="id" class="screen section" :style="placeholderStyle(id)">
       <component :is="loaded[id]" v-if="loaded[id]" v-bind="id === 'about' ? { data: ABOUT } : {}" />
     </section>
@@ -250,6 +302,11 @@ body {
   min-height: 100svh;
   scroll-snap-align: start;
   scroll-snap-stop: normal;
+}
+
+/* Wheel departure is relaxed; all destination snap points remain native. */
+.screen.is-departing {
+  scroll-snap-align: none;
 }
 
 /* Keep content-driven sections compact on ultra-wide layout viewports. */
