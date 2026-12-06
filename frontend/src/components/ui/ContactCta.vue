@@ -143,6 +143,7 @@
                   state.touched.consent && !state.consent ? 'true' : 'false'
                 "
                 :disabled="state.loading"
+                @change="state.touched.consent = true"
                 @blur="state.touched.consent = true"
               />
               <span
@@ -196,9 +197,9 @@ const COLORS = {
   INPUT_BORDER: "rgba(0, 0, 0, .12)",
   FOCUS_BORDER: "#7a9cff",
   FOCUS_RING: "rgba(122, 156, 255, .2)",
-  ERROR: "#e53935",
-  ERROR_BG: "rgba(229, 57, 53, .08)",
-  ERROR_RING: "rgba(229, 57, 53, .18)",
+  ERROR: "#c4514e",
+  ERROR_BG: "rgba(196, 81, 78, .08)",
+  ERROR_RING: "rgba(196, 81, 78, .18)",
   OK: "#2e7d32",
   OK_BG: "rgba(76, 175, 80, .15)",
   OK_BORDER: "rgba(76, 175, 80, .3)",
@@ -469,7 +470,6 @@ onBeforeUnmount(() => {
   flex: 1;
   text-align: center;
   font-size: var(--text-lg);
-  font-weight: 600;
   color: var(--black);
 }
 

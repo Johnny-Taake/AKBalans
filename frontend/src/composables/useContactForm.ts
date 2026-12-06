@@ -52,6 +52,9 @@ export function useContactForm() {
   )
 
   function open() {
+    if (![state.name, state.email, state.phone, state.message].some(value => value.trim()) && !state.consent) {
+      state.touched = { name: false, email: false, phone: false, message: false, consent: false }
+    }
     state.isOpen = true
     state.serverMsg = ''
     state.serverOk = null
