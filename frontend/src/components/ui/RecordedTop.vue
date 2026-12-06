@@ -4,7 +4,7 @@
     <div class="recorded-top__frame">
       <picture>
         <source media="(prefers-reduced-motion: reduce)" :srcset="still" />
-        <img :src="recording" alt="" @load="finish" @error="finish" />
+        <img :src="recording" alt="" fetchpriority="high" decoding="async" @load="finish" @error="finish" />
       </picture>
     </div>
   </div>

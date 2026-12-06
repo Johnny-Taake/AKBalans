@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 
@@ -8,11 +10,34 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [vue(), {
       name: 'inline-loading-screen',
-      transformIndexHtml(html: string) {
+      transformIndexHtml: { order: 'post', handler(html: string) {
         const css = readFileSync(new URL('./public/loading-screen.css', import.meta.url), 'utf8')
         const motion = readFileSync(new URL('./public/logo-motion.css', import.meta.url), 'utf8')
-        return html.replace('<link rel="stylesheet" href="/loading-screen.css" />', `<style>${css}</style>`)
-          .replace('<link rel="stylesheet" href="/logo-motion.css" />', `<style>${motion}</style>`)
+        // About plays a recorded WebP; its live trajectory is only for recording.
+        const loaderMotion = motion.slice(0, motion.indexOf('@keyframes brand-roll-sparse'))
+        const compactCss = (value: string) => value.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{}:;,])\s*/g, '$1').trim()
+        return html.replace('<link rel="stylesheet" href="/loading-screen.css" />', `<style>${compactCss(css + loaderMotion)}</style>`)
+          .replace('<link rel="stylesheet" href="/logo-motion.css" />', '')
+          // Only the inline loader CSS is needed for first paint. main.ts waits
+          // for the application styles before mounting and measuring sections.
+          .replace(/<link\b(?=[^>]*rel="stylesheet")(?=[^>]*href="\/assets\/)[^>]*>/g,
+            tag => tag.replace('>', ' data-app-styles media="print" onload="this.media=\'all\'">'))
+          .replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').trim()
+      } },
+    }, {
+      name: 'precompress-static-text',
+      apply: 'build',
+      writeBundle(options, bundle) {
+        // Compress once at build time, not on each request. Keep originals for
+        // clients that do not accept gzip; Nginx negotiates the .gz sidecars.
+        for (const [fileName, output] of Object.entries(bundle)) {
+          if (!/\.(?:html|css|js|svg|json)$/.test(fileName)) continue
+          const source = output.type === 'chunk' ? output.code : output.source
+          const compressed = gzipSync(source, { level: 9 })
+          if (compressed.length < Buffer.byteLength(source)) {
+            writeFileSync(resolve(options.dir!, `${fileName}.gz`), compressed)
+          }
+        }
       },
     }],
     css: {

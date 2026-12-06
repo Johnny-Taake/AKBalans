@@ -18,4 +18,13 @@ if (navigation?.type !== "reload") {
   }
 }
 
-createApp(App).mount("#app");
+// The loader can paint while the main stylesheet downloads. Wait before
+// mounting: section geometry and scene sizing depend on application styles.
+const stylesReady = Promise.all(
+  [...document.querySelectorAll<HTMLLinkElement>('link[data-app-styles]')].map(link =>
+    link.media === 'all' ? Promise.resolve() : new Promise<void>(resolve => {
+      link.addEventListener('load', () => { link.media = 'all'; resolve(); }, { once: true });
+    }),
+  ),
+);
+void stylesReady.then(() => createApp(App).mount("#app"));

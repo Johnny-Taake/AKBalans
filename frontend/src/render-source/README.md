@@ -14,6 +14,8 @@ Run from `frontend` with Chrome, FFmpeg (libwebp_anim), and puppeteer-core avail
 npm run dev -- --host 127.0.0.1 --port 5187 --strictPort
 # In another terminal:
 node scripts/render-brand-elements.mjs
+# Re-record only the about ball after changing logo-motion.css:
+node scripts/render-brand-elements.mjs --ball-only
 ```
 
 Set `PUPPETEER_MODULE` to an installed puppeteer-core ES module path if it is not

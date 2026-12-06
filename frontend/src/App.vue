@@ -11,7 +11,6 @@ const scrollStorageKey = `ak-balans:scroll:${location.pathname}${location.search
 let booting = true;
 let disposed = false;
 let observer: IntersectionObserver | undefined;
-let idleTimer: ReturnType<typeof setTimeout> | undefined;
 const loaded = shallowReactive<Record<string, Component>>({});
 const pending = new Map<string, Promise<void>>();
 const loaders: Record<string, () => Promise<{ default: Component }>> = {
@@ -75,12 +74,6 @@ function placeholderStyle(id: string) {
   if (loaded[id]) return undefined;
   const height = saved?.heights[id];
   return { minHeight: typeof height === 'number' && height > 0 ? `${height}px` : '100svh' };
-}
-function backgroundLoading() {
-  const next = sections.find(id => !loaded[id]);
-  if (!next || disposed) return;
-  // One section per turn: don't flood the connection or main thread.
-  idleTimer = setTimeout(() => { void loadSection(next).catch(console.warn).finally(backgroundLoading); }, 250);
 }
 async function waitForVisibleContent(element: HTMLElement) {
   const assets: Promise<unknown>[] = [];
@@ -189,7 +182,9 @@ onMounted(async () => {
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("pagehide", saveScrollPosition);
   try {
-    await loadNeighborhood(initialId);
+    // Keep offscreen images and recordings off the initial screen's connection.
+    // The observer prepares nearby sections after this screen is ready.
+    await loadSection(initialId);
     await nextTick();
     const element = document.getElementById(initialId)!;
     if (pages.value) pages.value.scrollTo({ top: element.offsetTop + (saved?.offset || 0), behavior: 'instant' });
@@ -204,7 +199,6 @@ onMounted(async () => {
         for (const entry of entries) if (entry.isIntersecting) void loadSection(entry.target.id).catch(console.warn);
       }, { root: pages.value, rootMargin: '100% 0px' });
       pages.value?.querySelectorAll(':scope > section').forEach(el => observer!.observe(el));
-      backgroundLoading();
     }
   }
 });
@@ -212,7 +206,6 @@ onMounted(async () => {
 onUnmounted(() => {
   disposed = true;
   observer?.disconnect();
-  clearTimeout(idleTimer);
   window.removeEventListener("keydown", handleKeyDown);
   window.removeEventListener("pagehide", saveScrollPosition);
 });
