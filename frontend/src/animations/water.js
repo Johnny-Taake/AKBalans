@@ -6,6 +6,7 @@ import { disposeScene } from './lifecycle.js';
 
 export function createWater(canvas, button) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias:false, alpha:true, powerPreference:'high-performance'});
+  renderer.debug.onShaderError=()=>{throw new Error('Water shader compilation failed');};
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -21,7 +22,8 @@ export function createWater(canvas, button) {
   const raycaster=new THREE.Raycaster(), impact=new THREE.Vector3();
   const idle=new WaterIdle(), motion=matchMedia('(prefers-reduced-motion: reduce)');
   const events=new AbortController();
-  let time=0, waveDuration=9, buttonVisible=false, started=false;
+  let time=0, waveDuration=9, buttonVisible=false, started=false, running=false;
+  let viewportWidth=0, viewportHeight=0;
   function locateImpact() {
     const rect=canvas.getBoundingClientRect(), target=button.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2((target.left+target.width/2-rect.left)/rect.width*2-1,1-(target.top+target.height/2-rect.top)/rect.height*2),camera);
@@ -96,17 +98,22 @@ export function createWater(canvas, button) {
   observer.observe(button);
   return {
     resize(width,height) {
+      // ResizeObserver's initial notification must not cancel the opening pair.
+      if(width===viewportWidth&&height===viewportHeight)return;
+      viewportWidth=width;viewportHeight=height;
       renderer.setSize(width,height,false);camera.aspect=width/height;
       camera.updateProjectionMatrix();camera.updateMatrixWorld();locateImpact();activity();
     },
-    pause:activity,
-    resume() {
-      if (!started) {started=true;activity();emit(.016);}
-    },
+    pause() {running=false;activity();},
+    resume() {running=true;},
     render(dt) {
       time+=dt;
       if(pressedPointer!==null)idle.activity(time);
-      const state=idle.update(time,buttonVisible&&!motion.matches&&dt>0);
+      const allowed=buttonVisible&&!motion.matches&&(dt>0||(running&&!started));
+      // The first visible cycle uses the same jumps and impact timing as idle.
+      // No independent opening impulse before the button has moved.
+      if(!started&&allowed){started=true;idle.next=time;}
+      const state=idle.update(time,allowed);
       button.style.translate=`0 ${state.offset}px`;
       for(let i=0;i<state.pulses;i++)emit(.016);
       simulation.update(dt,time);water.update(time,simulation.fade(time),impact);renderer.render(scene,camera);

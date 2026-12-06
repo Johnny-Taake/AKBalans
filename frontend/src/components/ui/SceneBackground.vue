@@ -1,6 +1,6 @@
 <template>
-  <div ref="host" class="scene-background" :style="{ backgroundImage: `url(${fallback})` }" aria-hidden="true">
-    <canvas ref="canvas" :style="{ visibility: ready && !failed ? 'visible' : 'hidden' }" />
+  <div ref="host" class="scene-background" :style="{ backgroundImage: `url(${fallback})` }" :data-water-mode="recorded ? 'recorded' : 'live'" :data-water-reason="reason" aria-hidden="true">
+    <canvas ref="canvas" :style="{ visibility: ready && !failed && !recorded ? 'visible' : 'hidden' }" />
     <!-- Archived poster technique (disabled): add poster?: string to props.
     <img v-if="poster && !ready" class="scene-poster" :src="poster" alt="" fetchpriority="high" decoding="sync" />
     -->
@@ -8,7 +8,9 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue';
+import { inject, onMounted, onBeforeUnmount, ref } from 'vue';
+import { chooseWaterMode } from '@/animations/water-capability';
+import { waterPreviewMode } from '@/animations/water-preview';
 import type { AnimationScene } from '@/animations/types';
 
 const props = defineProps<{ kind: 'water'; fallback: string }>();
@@ -16,6 +18,9 @@ const host = ref<HTMLDivElement>();
 const canvas = ref<HTMLCanvasElement>();
 const failed = ref(false);
 const ready = ref(false);
+const recorded = ref(false);
+const reason = ref('');
+const previewMode = inject(waterPreviewMode, undefined);
 let scene: AnimationScene | undefined;
 let intersection: IntersectionObserver | undefined;
 let preparation: IntersectionObserver | undefined;
@@ -38,7 +43,8 @@ function stop() {
 }
 function tick(now: number) {
   if (!scene) return;
-  scene.render(previous ? Math.min((now - previous) / 1000, .05) : 0);
+  try { scene.render(previous ? Math.min((now - previous) / 1000, .05) : 0); }
+  catch { void startRecording('render-error');return; }
   previous = now;
   frame = requestAnimationFrame(tick);
 }
@@ -48,43 +54,70 @@ function sync() {
   if (motion.matches) scene.render(0);
   else {
     scene.resume?.();
-    frame = requestAnimationFrame(tick);
+    if (!recorded.value) frame = requestAnimationFrame(tick);
+  }
+}
+function getButton() {
+  const button = host.value?.parentElement?.querySelector<HTMLButtonElement>('.hero__cta .open-cta');
+  if (!button) throw new Error('Hero consultation button missing');
+  return button;
+}
+async function prepareScene() {
+  const current = scene!;
+  await current.ready;
+  if (disposed || !host.value || scene !== current) return;
+  resize = new ResizeObserver(() => {
+    if (!host.value || !scene) return;
+    try {
+      scene.resize(host.value.clientWidth, host.value.clientHeight);
+      if (ready.value && visible && !document.hidden) scene.render(0);
+    } catch { void startRecording('resize-error'); }
+  });
+  scene.resize(host.value.clientWidth, host.value.clientHeight);
+  scene.render(0);
+  ready.value = true;
+  settle();
+  resize.observe(host.value);
+  sync();
+}
+async function startRecording(why: string) {
+  if (disposed || recorded.value) return;
+  recorded.value = true;reason.value = why;ready.value = false;
+  stop();resize?.disconnect();resize = undefined;
+  scene?.dispose();scene = undefined;
+  try {
+    const { createRecordedWater } = await import('@/animations/recorded-water');
+    if (disposed || !host.value) return;
+    scene = createRecordedWater(host.value, getButton());
+    await prepareScene();
+  } catch (error) {
+    // Keep the existing photograph if even native video decoding is unavailable.
+    failed.value = true;settle();scene?.dispose();scene = undefined;
+    console.warn('Recorded water unavailable', error);
   }
 }
 async function initialize() {
-  if (scene || loading || !canvas.value) return;
+  if (scene || loading || disposed || !canvas.value) return;
   loading = true;
+  const mode = previewMode?.value === 'recorded' ? 'preview'
+    : previewMode?.value === 'live' ? 'live' : chooseWaterMode(canvas.value);
+  if (mode !== 'live') { await startRecording(mode);return; }
   try {
-    {
-      const { createWater } = await import('@/animations/water.js');
-      // Allow the CTA and fallback to paint before allocating/compiling WebGL.
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      if (disposed) return;
-      const button = host.value?.parentElement?.querySelector<HTMLButtonElement>('.hero__cta .open-cta');
-      if (!button) throw new Error('Hero consultation button missing');
-      scene = createWater(canvas.value, button);
-    }
-    await scene.ready;
-    if (disposed) return;
-    resize = new ResizeObserver(() => {
-      if (!host.value || !scene) return;
-      scene.resize(host.value.clientWidth, host.value.clientHeight);
-      if (ready.value && visible && !document.hidden) scene.render(0);
-    });
-    scene.resize(host.value!.clientWidth, host.value!.clientHeight);
-    // Upload textures and compile shaders in a real first frame before revealing.
-    // No untextured frames are shown, even though the page is already interactive.
-    scene.render(0);
-    ready.value = true;
-    settle();
-    resize.observe(host.value!);
-    sync();
+    const { createWater } = await import('@/animations/water.js');
+    // Preserve the normal scene, quality settings and interaction on capable
+    // devices. Only a confirmed failure can switch this path to the recording.
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    if (disposed || recorded.value) return;
+    scene = createWater(canvas.value, getButton());
+    await prepareScene();
   } catch (error) {
-    failed.value = true;
-    settle();
-    scene?.dispose();scene = undefined;
-    console.warn('Animation unavailable', error);
+    console.warn('Live water unavailable', error);
+    await startRecording('initialization-error');
   }
+}
+function contextLost(event: Event) {
+  event.preventDefault();
+  void startRecording('context-lost');
 }
 onMounted(() => {
   intersection = new IntersectionObserver(([entry]) => {
@@ -102,12 +135,14 @@ onMounted(() => {
     }, { root: host.value?.closest('.pages') ?? null, rootMargin: '100% 0px' });
     preparation.observe(host.value!);
   }
+  canvas.value?.addEventListener('webglcontextlost', contextLost);
   window.addEventListener('site-ready', sync);
   document.addEventListener('visibilitychange', sync);
   motion.addEventListener('change', sync);
 });
 onBeforeUnmount(() => {
   disposed = true;stop();intersection?.disconnect();preparation?.disconnect();resize?.disconnect();
+  canvas.value?.removeEventListener('webglcontextlost', contextLost);
   window.removeEventListener('site-ready', sync);
   document.removeEventListener('visibilitychange', sync);
   motion.removeEventListener('change', sync);

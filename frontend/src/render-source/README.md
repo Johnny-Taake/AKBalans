@@ -33,3 +33,43 @@ Current files: top ≈1.7 MiB, ball ≈4.7 MiB, static top ≈13 KiB. Transparen
 recordings reduce live rendering work, but cost more download bytes than the
 procedural scene alone. No background photograph or stationary triangle is
 repeated inside the recordings. Reduced-motion displays use static artwork.
+
+## Exceptional water fallback
+
+The normal hero still uses the original live water simulation. Before importing
+Three.js, `water-capability.ts` checks WebGL2, the actual half-float framebuffer,
+and a small allowlist of known weak Android GPUs (including Mi A2 Lite / Adreno
+506). RAM, CPU count, screen size and browser age alone never select a recording.
+Unknown devices keep the live scene. Confirmed initialization/render failures or
+context loss also switch to the recording; if video cannot decode, the existing
+static water image remains visible.
+
+`recorded-water.ts` loads only the matching portrait/landscape MP4. It follows
+the video's presented frame time for the two button jumps; pointer interactions
+do not affect the water. The consultation button still opens its normal form.
+Playback pauses offscreen and in hidden tabs. Reduced motion remains static.
+
+To rebuild the clips from the **unchanged** live solver:
+
+```sh
+# With the dev server running, and puppeteer-core, Chrome and FFmpeg available:
+node scripts/render-water-fallback.mjs
+```
+
+The same `PUPPETEER_MODULE`, `CHROME_PATH`, `RENDER_URL` and `RENDER_WORK`
+environment variables as the brand recorder are supported. The recording is
+18 seconds at 30 fps, in 768×432 and 432×768. The first pair of jumps starts
+immediately at 0 seconds and finishes at 1.8 seconds, just like every repeat. Later idle pairs
+are suppressed **only during recording**, allowing the solver to settle fully.
+During the last quiet second the video blends to the frame at 0 seconds, which
+is the repeat point. The two timings in `recorded-water.ts` must stay aligned
+with the recorder if the source idle animation changes.
+
+Open `/hero-preview.html` on the dev server to view the full hero with
+**Запись / Живая вода / С начала** controls. This separate HTML entry is omitted
+from production builds. Its Vue provider affects only its own component tree;
+the application has no query parameter or persisted setting to force this mode.
+
+The about logo fetches its unchanged WebP ahead of time, but creates the animated
+image only when at least 60% of the logo is visible and the site loader has gone.
+Its first appearance starts at frame zero; later visits do not restart the loop.

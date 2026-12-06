@@ -1,14 +1,61 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue';
+import { onMounted, onBeforeUnmount, ref, useId } from 'vue';
 import logo from '@/assets/images/logo_texture.webp';
 import recessPlate from '@/assets/images/logo-recess-plate.webp';
 import recording from '@/assets/recorded/about-ball.webp';
 const clipId = `about-logo-${useId()}`;
 const ready = ref(false);
+const element = ref<SVGSVGElement>();
+const playback = ref<string>();
+let observer: IntersectionObserver | undefined;
+let visible = false;
+let prepared: Blob | undefined;
+let preparing = false;
+const request = new AbortController();
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+
+function startWhenVisible() {
+  if (playback.value || !prepared || !visible || document.hidden || motion.matches
+      || document.getElementById('site-loader')) return;
+  // A fresh image resource starts at frame zero, even when the file was already
+  // cached. Fetching the bytes ahead of time does not start the WebP animation.
+  playback.value = URL.createObjectURL(prepared);
+  prepared = undefined;
+  observer?.disconnect();
+}
+async function prepare() {
+  if (preparing || motion.matches) return;
+  preparing = true;
+  try {
+    const response = await fetch(recording, { signal: request.signal, priority: 'low' });
+    if (!response.ok) throw new Error('Logo recording unavailable');
+    prepared = await response.blob();
+    if (!request.signal.aborted) startWhenVisible();
+  } catch { /* Keep the original static logo if loading fails. */ }
+}
+function motionChanged() { void prepare();startWhenVisible(); }
+onMounted(() => {
+  observer = new IntersectionObserver(([entry]) => {
+    visible = !!entry && entry.isIntersecting && entry.intersectionRatio >= .6;
+    startWhenVisible();
+  }, { root: element.value?.closest('.pages') ?? null, threshold: [0, .6] });
+  observer.observe(element.value!);
+  window.addEventListener('site-ready', startWhenVisible);
+  document.addEventListener('visibilitychange', startWhenVisible);
+  motion.addEventListener('change', motionChanged);
+  void prepare();
+});
+onBeforeUnmount(() => {
+  request.abort();observer?.disconnect();
+  window.removeEventListener('site-ready', startWhenVisible);
+  document.removeEventListener('visibilitychange', startWhenVisible);
+  motion.removeEventListener('change', motionChanged);
+  if (playback.value) URL.revokeObjectURL(playback.value);
+});
 </script>
 
 <template>
-  <svg class="animated-about-logo"
+  <svg ref="element" class="animated-about-logo"
     viewBox="0 0 1600 1600" role="img" aria-label="Логотип АК БАЛАНС">
     <defs>
       <!-- Trim only the ragged raster silhouette. Keep the original texture
@@ -34,7 +81,7 @@ const ready = ref(false);
     <image :href="logo" width="1600" height="1600" :clip-path="`url(#${clipId}-outline)`" />
     <g v-show="ready" class="animated-about-logo__layers" :clip-path="`url(#${clipId})`">
       <image :href="recessPlate" width="1600" height="1600" :filter="`url(#${clipId}-tone)`" />
-      <image :href="recording" x="326" y="525" width="948" height="910" @load="ready = true" />
+      <image v-if="playback" :href="playback" x="326" y="525" width="948" height="910" @load="ready = true" />
     </g>
   </svg>
 </template>
