@@ -26,7 +26,9 @@
           aria-labelledby="contactTitle"
         >
           <header class="modal__header">
-            <h2 id="contactTitle" class="modal__title">Заявка на консультацию</h2>
+            <h2 id="contactTitle" class="modal__title">
+              ЗАЯВКА НА КОНСУЛЬТАЦИЮ
+            </h2>
           </header>
 
           <form class="form" @submit.prevent="onSubmit">
@@ -71,7 +73,9 @@
             </div>
 
             <div class="form__row">
-              <label class="form__label" for="phone">Телефон (необязательно)</label>
+              <label class="form__label" for="phone"
+                >Телефон (необязательно)</label
+              >
               <input
                 id="phone"
                 class="input"
@@ -98,16 +102,28 @@
                 id="message"
                 class="textarea"
                 required
-                :class="{ 'is-invalid': state.touched.message && !isMessageValid }"
-                :aria-invalid="state.touched.message && !isMessageValid ? 'true' : 'false'"
+                :class="{
+                  'is-invalid': state.touched.message && !isMessageValid,
+                }"
+                :aria-invalid="
+                  state.touched.message && !isMessageValid ? 'true' : 'false'
+                "
                 rows="4"
                 v-model.trim="state.message"
                 placeholder="Кратко опишите задачу или укажите дополнительные способы связи"
                 :disabled="state.loading"
                 @blur="state.touched.message = true"
-                :aria-describedby="state.touched.message && !isMessageValid ? 'message-error message-help' : 'message-help'"
+                :aria-describedby="
+                  state.touched.message && !isMessageValid
+                    ? 'message-error message-help'
+                    : 'message-help'
+                "
               />
-              <small v-if="state.touched.message && !isMessageValid" id="message-error" class="form__hint form__hint--error">
+              <small
+                v-if="state.touched.message && !isMessageValid"
+                id="message-error"
+                class="form__hint form__hint--error"
+              >
                 Опишите задачу или укажите дополнительные способы связи
               </small>
               <small id="message-help" class="form__hint form__hint--muted">
@@ -123,13 +139,15 @@
                 type="checkbox"
                 v-model="state.consent"
                 required
-                :aria-invalid="state.touched.consent && !state.consent ? 'true' : 'false'"
+                :aria-invalid="
+                  state.touched.consent && !state.consent ? 'true' : 'false'
+                "
                 :disabled="state.loading"
                 @blur="state.touched.consent = true"
               />
               <span
-                >Я согласен(а) на использование предоставленной информации для обратной
-                связи</span
+                >Я согласен(а) на использование предоставленной информации для
+                обратной связи</span
               >
             </label>
             <small
@@ -275,7 +293,9 @@ const openCtaStyle = computed(() => ({
   "--open-text": props.openBtnText ?? "var(--c-btn-text)",
 }));
 
-const isReady = computed(() => canSubmit.value && !!state.consent && !state.loading);
+const isReady = computed(
+  () => canSubmit.value && !!state.consent && !state.loading,
+);
 
 function onEsc(e: KeyboardEvent) {
   if (e.key === "Escape" && state.isOpen) close();
@@ -294,7 +314,7 @@ watch(
   (now, prev) => {
     if (now && !prev) lockBody();
     if (!now && prev) unlockBody();
-  }
+  },
 );
 
 let detachFocusScroll: null | (() => void) = null;
@@ -326,8 +346,9 @@ watch(
       }
     };
     formEl.addEventListener("focusin", handler, { passive: true });
-    detachFocusScroll = () => formEl.removeEventListener("focusin", handler as any);
-  }
+    detachFocusScroll = () =>
+      formEl.removeEventListener("focusin", handler as any);
+  },
 );
 
 async function onSubmit() {
@@ -336,16 +357,17 @@ async function onSubmit() {
 
     requestAnimationFrame(() => {
       const consentLabel = document.querySelector(
-        ".checkbox.is-invalid"
+        ".checkbox.is-invalid",
       ) as HTMLElement | null;
       const firstInvalid =
-        consentLabel ?? (document.querySelector(".is-invalid") as HTMLElement | null);
+        consentLabel ??
+        (document.querySelector(".is-invalid") as HTMLElement | null);
       if (firstInvalid)
         firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
 
       if (!state.consent) {
         const consentInput = document.querySelector(
-          '.checkbox input[type="checkbox"]'
+          '.checkbox input[type="checkbox"]',
         ) as HTMLElement | null;
         consentInput?.focus();
       }
@@ -370,7 +392,8 @@ async function onSubmit() {
     await api.sendEmail(payload);
 
     state.serverOk = true;
-    state.serverMsg = "Заявка отправлена! Мы свяжемся с вами в ближайшее время.";
+    state.serverMsg =
+      "Заявка отправлена! Мы свяжемся с вами в ближайшее время.";
     setTimeout(() => {
       resetForm();
       close();
@@ -587,8 +610,12 @@ onBeforeUnmount(() => {
   padding: 12px 20px;
   font-size: var(--text-xs);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease,
-    background 0.2s ease, color 0.2s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
 }
 .btn:disabled {
   opacity: 0.6;
@@ -666,7 +693,10 @@ onBeforeUnmount(() => {
   font-size: var(--text-lg);
 
   box-shadow: none !important;
-  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+  transition:
+    transform 0.15s ease,
+    background 0.2s ease,
+    color 0.2s ease;
   will-change: transform;
   transform-origin: center;
 
