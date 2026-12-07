@@ -92,13 +92,13 @@ async function goTo(hash: string) {
 }
 
 .modal {
-  width: min(420px, 92vw);
+  width: min(400px, 92vw);
   max-height: 92svh;
   display: flex;
   flex-direction: column;
   background: var(--c-modal-bg);
   border: 1px solid var(--c-modal-border);
-  border-radius: 24px;
+  border-radius: 22px;
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
   overflow: hidden;
@@ -122,14 +122,14 @@ async function goTo(hash: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 18px;
+  padding: 14px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.35);
   flex: 0 0 auto;
 }
 
 .modal__title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   color: var(--c-text);
   text-align: center;
 }
@@ -139,7 +139,7 @@ async function goTo(hash: string) {
   min-height: 0;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 40px 18px 40px;
+  padding: 24px 24px 28px;
 }
 
 .modal__footer {
@@ -179,7 +179,9 @@ async function goTo(hash: string) {
 }
 
 .modal.glass .menu .menu__btn {
-  width: 80%;
+  width: 84%;
+  max-width: 300px;
+  min-height: 46px;
   justify-content: center;
   font-size: var(--text-sm);
   padding-block: 10px;
