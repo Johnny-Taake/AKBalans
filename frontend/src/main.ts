@@ -3,6 +3,7 @@ import "./styles/main.css";
 import App from "./App.vue";
 import "@/styles/foundation.css";
 import { usesDocumentScroll } from "@/utils/pageScroll";
+import { waitForStylesheet } from './utils/loading';
 
 document.documentElement.classList.toggle('safari-document-scroll', usesDocumentScroll);
 
@@ -24,10 +25,9 @@ if (navigation?.type !== "reload") {
 // The loader can paint while the main stylesheet downloads. Wait before
 // mounting: section geometry and scene sizing depend on application styles.
 const stylesReady = Promise.all(
-  [...document.querySelectorAll<HTMLLinkElement>('link[data-app-styles]')].map(link =>
-    link.media === 'all' ? Promise.resolve() : new Promise<void>(resolve => {
-      link.addEventListener('load', () => { link.media = 'all'; resolve(); }, { once: true });
-    }),
-  ),
+  [...document.querySelectorAll<HTMLLinkElement>('link[data-app-styles]')].map(link => waitForStylesheet(link)),
 );
-void stylesReady.then(() => createApp(App).mount("#app"));
+void stylesReady.then(() => createApp(App).mount("#app")).catch(error => {
+  console.warn('Application unavailable', error);
+  window.dispatchEvent(new Event('site-load-error'));
+});

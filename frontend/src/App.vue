@@ -10,6 +10,7 @@ import { installSectionSnap } from "@/utils/sectionSnap";
 import { resolveEntryRoute, sectionIds } from "@/utils/entryRoute";
 
 import { prepareSectionAssets } from "@/utils/sectionAssets";
+import { withTimeout } from "@/utils/loading";
 
 const pages = ref<HTMLElement | null>(null);
 const entryRoute = resolveEntryRoute(location.pathname, location.hash);
@@ -159,6 +160,7 @@ function placeholderStyle(id: string) {
 }
 async function waitForVisibleContent(element: HTMLElement) {
   const assets: Promise<unknown>[] = [];
+  const events = new AbortController();
   for (const node of [element, ...element.querySelectorAll<HTMLElement>('*')]) {
     if (node instanceof HTMLImageElement) {
       node.loading = 'eager';
@@ -171,9 +173,12 @@ async function waitForVisibleContent(element: HTMLElement) {
   }
   const scene = element.querySelector<HTMLElement>('.scene-background');
   if (scene && !scene.dataset.settled) assets.push(new Promise<void>(resolve => {
-    scene.addEventListener('scene-settled', () => resolve(), { once: true });
+    scene.addEventListener('scene-settled', () => resolve(), { once: true, signal: events.signal });
   }));
-  await Promise.allSettled(assets);
+  // Decorative resources may continue downloading after the page becomes usable.
+  try { await withTimeout(Promise.allSettled(assets), 8000); }
+  catch { console.warn('Showing page before all visual resources are ready'); }
+  finally { events.abort(); }
 }
 async function finishLoadingScreen() {
   const loader = document.getElementById('site-loader');
@@ -281,17 +286,18 @@ onMounted(async () => {
     }
   } catch (error) {
     console.warn('Initial section unavailable', error);
-  } finally {
-    booting = false;
-    await finishLoadingScreen();
-    if (!disposed) {
-      saveScrollPosition();
-      openConsultation.value = entryRoute?.consultation ?? false;
-      const scroller = getPageScroller();
-      if (pages.value && scroller) disposeSectionSnap = installSectionSnap(pages.value, scroller, usesDocumentScroll);
-      observeUpcomingSections();
-      window.addEventListener('resize', resizePreloadArea);
-    }
+    window.dispatchEvent(new Event('site-load-error'));
+    return;
+  }
+  booting = false;
+  await finishLoadingScreen();
+  if (!disposed) {
+    saveScrollPosition();
+    openConsultation.value = entryRoute?.consultation ?? false;
+    const scroller = getPageScroller();
+    if (pages.value && scroller) disposeSectionSnap = installSectionSnap(pages.value, scroller, usesDocumentScroll);
+    observeUpcomingSections();
+    window.addEventListener('resize', resizePreloadArea);
   }
 });
 

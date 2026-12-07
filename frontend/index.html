@@ -49,6 +49,7 @@
     <div class="site-loader__content" aria-hidden="true">
       <p class="site-loader__brand">АК БАЛАНС</p>
       <p class="site-loader__caption">идет загрузка...</p>
+      <button class="site-loader__retry" type="button" hidden>Попробовать снова</button>
       <svg class="site-loader__logo" viewBox="0 0 240 220" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id="loader-triangle" x2="1" y2="1">
@@ -71,9 +72,24 @@
     </div>
   </div>
     <script>
-      document.getElementById('site-loader').addEventListener('animationstart', function (event) {
+      const loader = document.getElementById('site-loader');
+      loader.addEventListener('animationstart', function (event) {
         if (event.animationName === 'loader-reveal') this.dataset.visibleSince = String(performance.now());
       });
+      const retry = loader.querySelector('.site-loader__retry');
+      retry.addEventListener('click', () => location.reload());
+      function showLoadingError() {
+        if (!loader.isConnected) return;
+        loader.querySelector('.site-loader__caption').textContent = 'Не удалось загрузить сайт. Проверьте соединение и попробуйте снова.';
+        retry.hidden = false;
+      }
+      // This also works when the application JavaScript itself cannot download.
+      const loadingDeadline = setTimeout(showLoadingError, 20000);
+      window.addEventListener('site-load-error', showLoadingError);
+      window.addEventListener('site-ready', () => {
+        clearTimeout(loadingDeadline);
+        window.removeEventListener('site-load-error', showLoadingError);
+      }, { once: true });
     </script>
     <noscript><style>#site-loader { display: none; }</style>Для просмотра сайта включите JavaScript.</noscript>
     <div id="app"></div>

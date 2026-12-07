@@ -68,6 +68,8 @@ html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome.is-clear
 .site-loader__content { display: grid; justify-items: center; padding: 32px; }
 .site-loader__brand { margin: 0; font-size: clamp(30px, 6vw, 42px); font-weight: 400; letter-spacing: .16em; padding-left: .16em; line-height: 1.2; }
 .site-loader__caption { margin: 18px 0 0; font: 11px/1.5 Arial, sans-serif; letter-spacing: .25em; color: #c1bdb4; }
+.site-loader__retry { margin-top: 20px; padding: 12px 20px; border: 1px solid #bcb3a0; border-radius: 6px; background: transparent; color: #edeae3; font: 14px Arial, sans-serif; cursor: pointer; }
+.site-loader__retry[hidden] { display: none; }
 /* The ball rests at the base of the circular well within the triangle. */
 .site-loader__logo { display: block; width: clamp(144px, 34vw, 208px); height: auto; margin-top: 32px; overflow: visible; }
 .site-loader__orbit {

@@ -3,6 +3,7 @@ name: Deploy to server
 on:
   push:
     branches: ["master"]
+  workflow_dispatch:
 
 concurrency:
   group: production-deploy
@@ -12,69 +13,108 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 65
-
+    env:
+      DEPLOY_HOST: ${{ secrets.SERVER_HOST }}
+      DEPLOY_USER: ${{ secrets.SERVER_USER }}
     steps:
-      - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.2.0
+      - uses: actions/checkout@v4
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          command_timeout: 60m
-          script: |
-            bash --noprofile --norc -c '
-            set -euo pipefail
-            cd /opt/ak_b_web
+          fetch-depth: 0
 
-            # Keep the baseline on failure so retries include undeployed changes.
-            deployed_ref=refs/deploy/production
-            previous=""
-            if git show-ref --verify --quiet "$deployed_ref"; then
-              previous=$(git rev-parse --verify "$deployed_ref^{commit}")
-            fi
-            git pull --ff-only origin master
-            current=$(git rev-parse HEAD)
-
-            echo "Last successful deploy: ${previous:-none}"
-            echo "Deploying commit: $current"
-
-            services=()
-            for service in frontend backend; do
-              if [ -z "$previous" ]; then
-                echo "$service: no successful deploy recorded, rebuilding"
-                services+=("$service")
-              elif git diff --quiet "$previous" "$current" -- "$service/" docker-compose.yaml .github/workflows/deploy.yml; then
-                echo "$service: unchanged, skipping"
+      - name: Prepare SSH and select changed services
+        id: changes
+        env:
+          DEPLOY_KEY: ${{ secrets.SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -m 700 -d "$RUNNER_TEMP/deploy-ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy-ssh/key"
+          chmod 600 "$RUNNER_TEMP/deploy-ssh/key"
+          ssh-keyscan -T 15 "$DEPLOY_HOST" > "$RUNNER_TEMP/deploy-ssh/known_hosts"
+          test -s "$RUNNER_TEMP/deploy-ssh/known_hosts"
+          cat > "$RUNNER_TEMP/deploy-ssh/config" <<EOF
+          Host production
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile $RUNNER_TEMP/deploy-ssh/key
+            UserKnownHostsFile $RUNNER_TEMP/deploy-ssh/known_hosts
+            StrictHostKeyChecking yes
+            BatchMode yes
+            ConnectTimeout 15
+            ConnectionAttempts 3
+            ServerAliveInterval 15
+            ServerAliveCountMax 3
+          EOF
+          previous=$(ssh -F "$RUNNER_TEMP/deploy-ssh/config" production 'git -C /opt/ak_b_web rev-parse --verify refs/deploy/production 2>/dev/null; true')
+          for service in frontend backend; do
+            changed=true
+            if [[ "$previous" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$previous^{commit}" 2>/dev/null; then
+              if git diff --quiet "$previous" HEAD -- "$service/" docker-compose.yaml; then
+                changed=false
               else
                 status=$?
-                if [ "$status" -ne 1 ]; then
-                  exit "$status"
-                fi
-                echo "$service: deployment inputs changed, rebuilding"
-                services+=("$service")
+                test "$status" -eq 1
               fi
-            done
-
-            if [ "${#services[@]}" -gt 0 ]; then
-              for service in "${services[@]}"; do
-                docker compose -f docker-compose.yaml build "$service"
-              done
-              docker compose -f docker-compose.yaml up -d --no-deps --no-build "${services[@]}"
             fi
-            for endpoint in http://127.0.0.1:5173/ http://127.0.0.1:8080/api/v1/health; do
-              ready=false
-              for attempt in {1..30}; do
-                if curl --fail --silent --max-time 5 "$endpoint" >/dev/null; then
-                  ready=true
-                  break
-                fi
-                sleep 2
-              done
-              if [ "$ready" != true ]; then
-                echo "Health check failed: $endpoint" >&2
-                exit 1
-              fi
-            done
-            git update-ref "$deployed_ref" "$current"
-            echo "Deployment verified: $current"
-            '
+            echo "$service=$changed" >> "$GITHUB_OUTPUT"
+            echo "$service: build=$changed"
+          done
+
+      - name: Read frontend build configuration
+        if: steps.changes.outputs.frontend == 'true'
+        run: scp -F "$RUNNER_TEMP/deploy-ssh/config" production:/opt/ak_b_web/frontend/.env frontend/.env
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build frontend on runner
+        if: steps.changes.outputs.frontend == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          load: true
+          tags: ak_b_web-frontend:latest
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+      - name: Build backend on runner
+        if: steps.changes.outputs.backend == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          build-args: BIN_NAME=RustLettreSMTP
+          load: true
+          tags: rustlettresmtp:latest
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Package and upload release
+        env:
+          BUILD_FRONTEND: ${{ steps.changes.outputs.frontend }}
+          BUILD_BACKEND: ${{ steps.changes.outputs.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          git bundle create release/source.bundle HEAD refs/heads/master
+          cp frontend/scripts/deploy-production.sh release/deploy.sh
+          if [ "$BUILD_FRONTEND" = true ]; then
+            docker save ak_b_web-frontend:latest | gzip -1 > release/frontend.tar.gz
+          fi
+          if [ "$BUILD_BACKEND" = true ]; then
+            docker save rustlettresmtp:latest | gzip -1 > release/backend.tar.gz
+          fi
+          tar -C release -czf release.tar.gz .
+          ssh -F "$RUNNER_TEMP/deploy-ssh/config" production "mkdir -p /opt/ak_b_web/.deploy-input/$GITHUB_SHA"
+          scp -F "$RUNNER_TEMP/deploy-ssh/config" release.tar.gz "production:/opt/ak_b_web/.deploy-input/$GITHUB_SHA/release.tar.gz"
+          ssh -F "$RUNNER_TEMP/deploy-ssh/config" production "tar -xzf /opt/ak_b_web/.deploy-input/$GITHUB_SHA/release.tar.gz -C /opt/ak_b_web/.deploy-input/$GITHUB_SHA"
+
+      - name: Install release and verify
+        shell: bash
+        run: |
+          ssh -F "$RUNNER_TEMP/deploy-ssh/config" production "bash /opt/ak_b_web/.deploy-input/$GITHUB_SHA/deploy.sh $GITHUB_SHA"
+
+      - name: Remove runner credentials
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/deploy-ssh/key" frontend/.env
