@@ -149,8 +149,9 @@ onUnmounted(() => {
 
 @media (max-width: 800px) {
   .contacts {
+    --contacts-mobile-gap: 24px;
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: var(--contacts-mobile-gap);
     grid-template-areas:
       "content"
       "map";
@@ -162,8 +163,13 @@ onUnmounted(() => {
 
   .contacts__content { padding-bottom: 0; }
 
-  /* The grid's 24px gap alone separates the final phone from the map. */
-  .contacts__details > .contacts__row:last-child { padding-bottom: 0; }
+  .contacts__details {
+    display: grid;
+    gap: var(--contacts-mobile-gap);
+  }
+
+  /* One shared gap between contact groups and before the map. */
+  .contacts__details > .contacts__row { padding-block: 0; }
 }
 
 .contacts__title {
