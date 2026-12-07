@@ -4,7 +4,7 @@
       ref="openBtnRef"
       class="btn btn--primary open-cta"
       type="button"
-      @click="open()"
+      @click="requestOpen($event)"
       aria-haspopup="dialog"
       :aria-expanded="state.isOpen ? 'true' : 'false'"
       :style="openCtaStyle"
@@ -240,6 +240,7 @@ const props = defineProps<{
   baseUrl?: string;
   openBtnBg?: string;
   openBtnText?: string;
+  openingDelay?: (event: MouseEvent) => number;
 }>();
 
 const label = props.label ?? "Записаться на консультацию";
@@ -256,6 +257,17 @@ const {
   resetForm,
   handleSubmitError,
 } = useContactForm();
+
+let openingTimer = 0;
+function requestOpen(event: MouseEvent) {
+  if (state.isOpen || openingTimer) return;
+  const delay = Math.max(0, props.openingDelay?.(event) ?? 0);
+  if (!delay) { open(); return; }
+  openingTimer = window.setTimeout(() => {
+    openingTimer = 0;
+    if (!document.hidden) open();
+  }, delay);
+}
 
 const firstFieldRef = ref<HTMLInputElement | null>(null);
 
@@ -407,6 +419,7 @@ async function onSubmit() {
 }
 
 onBeforeUnmount(() => {
+  window.clearTimeout(openingTimer);
   window.removeEventListener("keydown", onEsc);
   detachFocusScroll?.();
   unlockBody();

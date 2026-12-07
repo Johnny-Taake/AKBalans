@@ -1,3 +1,5 @@
+import { installViewportAnchor } from './viewportAnchor.ts';
+
 // A single nearest target after scrolling stops, independent of direction.
 // On the side facing another nearby edge, keep a dead zone between captures.
 export function nearestSnapEdge(edges: number[], position: number, radius = 48): number | undefined {
@@ -53,6 +55,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     wheelStep = undefined;
   }
   function begin(event: Event) {
+    if (zoom.active()) { cancel(); return; }
     if (event.defaultPrevented) return;
     const wheel = event instanceof WheelEvent;
     const wheelDirection = wheel ? Math.sign(event.deltaY) : 0;
@@ -75,6 +78,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     if (documentScroll) window.scrollTo(options); else scroller.scrollTo(options);
   }
   function stepTallSection(event: WheelEvent) {
+    if (zoom.active()) return;
     // Safari's translucent lower toolbar is not an alignment target. Keep
     // document scrolling native and use only upper-edge proximity there.
     if (documentScroll) return;
@@ -119,6 +123,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     }
   }
   function settle() {
+    if (zoom.active()) { cancel(); return; }
     if (!armed || touching) return;
     armed = false;
     if (document.body.classList.contains('body-locked') || (viewport && Math.abs(viewport.scale - 1) > .01)) return;
@@ -157,6 +162,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     if (armed && !touching) timer = window.setTimeout(settle, Math.max(60, 200 - (performance.now() - lastWheel)));
   }
   function end() { touching = false; schedule(); }
+  const zoom = installViewportAnchor(pages, scroller, documentScroll, cancel);
   window.addEventListener('touchstart', begin, { passive: true });
   window.addEventListener('touchend', end, { passive: true });
   window.addEventListener('touchcancel', cancel, { passive: true });
@@ -169,6 +175,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
   window.addEventListener('keydown', cancel);
   viewport?.addEventListener('resize', schedule);
   return () => {
+    zoom.dispose();
     cancel();
     window.removeEventListener('touchstart', begin);
     window.removeEventListener('touchend', end);

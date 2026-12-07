@@ -60,6 +60,9 @@ export function createWater(canvas, button) {
     pressedPointer=event.pointerId;
     button.classList.add('is-water-pressed');
     activity();emit(.036);
+    // Timestamp the actual press impulse, not hover or the idle animation.
+    if(!motion.matches)button.dataset.waterPressStarted=String(performance.now());
+    else delete button.dataset.waterPressStarted;
   });
   const trackPress=event=>{
     if(event.pointerId!==pressedPointer)return;
@@ -78,9 +81,11 @@ export function createWater(canvas, button) {
   window.addEventListener('pointercancel',event=>{
     if(event.pointerId!==pressedPointer)return;
     cancelledPress=true;pressedPointer=null;button.classList.remove('is-water-pressed');activity();
+    delete button.dataset.waterPressStarted;
   },{signal:events.signal,passive:true});
   window.addEventListener('blur',()=>{
     cancelledPress=true;pressedPointer=null;button.classList.remove('is-water-pressed');activity();
+    delete button.dataset.waterPressStarted;
   },{signal:events.signal});
   // Capture runs before the Vue click handler that opens the contact form.
   button.addEventListener('click',event=>{
@@ -120,6 +125,7 @@ export function createWater(canvas, button) {
     },
     dispose() {
       observer.disconnect();events.abort();button.style.translate='';button.classList.remove('is-water-pressed');
+      delete button.dataset.waterPressStarted;
       simulation.gpu.dispose();disposeScene(scene);renderer.dispose();
     },
   };

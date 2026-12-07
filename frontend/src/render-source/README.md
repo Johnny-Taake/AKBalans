@@ -1,7 +1,7 @@
 # Offline animation sources
 
 The production UI plays transparent animated WebP elements, not these source
-scenes. Water remains live WebGL and is deliberately excluded from recording.
+scenes. Water normally remains live WebGL; the exceptional low-capability fallback is documented below.
 
 - `../animations/top.js`: original top, lighting, shadows and exposure blur.
 - `AnimatedAboutLogoSource.vue`: original ball orbit, grain, lighting and shadow.
@@ -54,6 +54,8 @@ To rebuild the clips from the **unchanged** live solver:
 ```sh
 # With the dev server running, and puppeteer-core, Chrome and FFmpeg available:
 node scripts/render-water-fallback.mjs
+# Rebuild only the portrait clip when desktop composition has not changed:
+node scripts/render-water-fallback.mjs --portrait-only
 ```
 
 The same `PUPPETEER_MODULE`, `CHROME_PATH`, `RENDER_URL` and `RENDER_WORK`
@@ -73,3 +75,9 @@ the application has no query parameter or persisted setting to force this mode.
 The about logo fetches its unchanged WebP ahead of time, but creates the animated
 image only when at least 60% of the logo is visible and the site loader has gone.
 Its first appearance starts at frame zero; later visits do not restart the loop.
+
+The Hero composition centres the headline and action at one-third and two-thirds
+of the small viewport height, with intrinsic grid minimums for short screens.
+Both recorded impacts are at two-thirds height; `water-recording-layout.ts` is
+shared by the recorder and playback crop so they cannot drift independently.
+Safari reserves the additional large-viewport area below this composition.

@@ -4,13 +4,13 @@
 
     <div class="hero__inner">
       <h1 class="hero__title" >
-        ПОМОГАЕМ ВЫСТРАИВАТЬ<span class="br br--narrow"></span>
+        <span class="hero__opening">ПОМОГАЕМ ВЫСТРАИВАТЬ</span><span class="br br--narrow"></span>
         СТРУКТУРУ<span class="br br--wide"></span>
         И СДАВАТЬ<span class="br br--narrow"></span>
         ОТЧЕТНОСТЬ ВОВРЕМЯ
       </h1>
     </div>
-    <ContactCta :label="'ЗАПИСАТЬСЯ НА КОНСУЛЬТАЦИЮ'" :base-url="baseUrl" class="hero__cta" :openBtnBg="'var(--blue-primary)'" :openBtnText="'var(--white)'" />
+    <ContactCta :label="'ЗАПИСАТЬСЯ НА КОНСУЛЬТАЦИЮ'" :base-url="baseUrl" class="hero__cta" :openBtnBg="'var(--blue-primary)'" :openBtnText="'var(--white)'" :opening-delay="waveOpeningDelay" />
   </section>
 </template>
 
@@ -21,6 +21,17 @@ import heroBg from '@/animations/assets/hero-water-fallback.jpg'
 
 
 const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
+
+function waveOpeningDelay(event: MouseEvent) {
+  // Keyboard activation, static/reduced-motion and recorded water stay instant:
+  // only live water emits a new wave in response to a pointer press.
+  if (event.detail === 0) return 0;
+  const button = event.currentTarget as HTMLButtonElement;
+  const started = Number(button.dataset.waterPressStarted);
+  delete button.dataset.waterPressStarted;
+  if (!Number.isFinite(started) || !started) return 0;
+  return Math.max(0, 140 - (performance.now() - started));
+}
 </script>
 
 <style scoped>
@@ -32,16 +43,17 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
   --puddle-x: 50%;
   --puddle-y: 60%;
   display: grid;
-  grid-template-rows: auto minmax(24px, 1fr) auto;
+  grid-template-rows: repeat(2, minmax(min-content, calc(100svh / 3 - 24px)));
+  row-gap: 24px;
   justify-items: center;
-  padding: max(20svh, 100px) max(16px, 4vw) 34svh;
+  padding: calc(100svh / 6 + 12px) max(16px, 4vw);
 }
 
 /* Reserve the full screen only for Safari's document-scrolling mode.
    Put the extra space below the composition to retain title/CTA positions. */
 :global(html.safari-document-scroll .hero) {
   min-height: 100lvh;
-  padding-bottom: calc(34svh + 100lvh - 100svh);
+  padding-bottom: calc(100svh / 6 + 12px + 100lvh - 100svh);
 }
 
 .hero__video,
@@ -55,6 +67,8 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
 }
 
 .hero__inner {
+  grid-row: 1;
+  align-self: center;
   width: min(100%, max(960px, 75vw));
   margin-inline: auto;
   display: flex;
@@ -95,7 +109,8 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
 }
 
 .hero__cta {
-  grid-row: 3;
+  grid-row: 2;
+  align-self: center;
   max-width: 100%;
   z-index: 2;
 }
@@ -103,6 +118,31 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
 .hero__cta :deep(.open-cta) {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* Two centred content bands put the headline at 1/3 and the action at 2/3
+   of the small viewport. Intrinsic minimums let short screens grow safely. */
+@media (max-width: 767px) {
+  .hero {
+    padding-inline: var(--pad-x);
+  }
+
+  .hero__inner { width: 100%; min-width: 0; }
+
+  .hero__title {
+    width: 100%;
+    max-width: 100%;
+    font-size: var(--h2);
+    text-wrap: balance;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+
+  .br { display: none; }
+}
+
+@media (min-width: 375px) and (max-width: 767px) {
+  .hero__opening { display: block; width: 100%; white-space: nowrap; }
 }
 
 /* Keep the composition proportional on very wide layout viewports. */

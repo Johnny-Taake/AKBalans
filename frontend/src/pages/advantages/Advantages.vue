@@ -1,5 +1,5 @@
 <template>
-  <section class="advantages">
+  <section ref="section" class="advantages">
     <div class="advantages__media" :style="{ backgroundImage: `url(${stonesImage})` }" aria-hidden="true" />
 
     <div class="advantages__panel" :style="{ backgroundImage: `url(${backgroundImageHorizontal})` }">
@@ -18,10 +18,51 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { ADVANTAGES } from '@/assets/data/content'
 import stonesImage from '@/assets/images/Stones.webp'
 import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
 // import backgroundImageVertical from '@/assets/images/background-texture-vertical.png'
+
+const section = ref<HTMLElement>()
+let frame = 0
+let observer: ResizeObserver | undefined
+function fitSpacing() {
+  frame = 0
+  const host = section.value
+  if (!host) return
+  host.classList.remove('advantages--fit')
+  if (!matchMedia('(min-width: 1051px)').matches) return
+  const inner = host.querySelector<HTMLElement>('.advantages__inner')!
+  const last = host.querySelector('.advantages__list')?.lastElementChild
+  if (!last) return
+  const target = parseFloat(getComputedStyle(host).minHeight)
+  const requiredHeight = () => last.getBoundingClientRect().bottom
+    - inner.getBoundingClientRect().top + parseFloat(getComputedStyle(inner).paddingBottom)
+  const excess = requiredHeight() - target
+  if (excess <= 1 || excess > Math.min(96, target * .15)) return
+  // Use About's existing copy insets and paragraph rhythm, not compressed
+  // type or smaller title/footer gaps. Keep this only if it fits naturally.
+  host.classList.add('advantages--fit')
+  if (requiredHeight() > target + 1) host.classList.remove('advantages--fit')
+
+}
+function scheduleFit() {
+  if (!frame) frame = requestAnimationFrame(fitSpacing)
+}
+onMounted(() => {
+  window.addEventListener('resize', scheduleFit)
+  document.fonts.addEventListener('loadingdone', scheduleFit)
+  observer = new ResizeObserver(scheduleFit)
+  section.value?.querySelectorAll('h1, h3, p').forEach(node => observer!.observe(node))
+  scheduleFit()
+})
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  observer?.disconnect()
+  window.removeEventListener('resize', scheduleFit)
+  document.fonts.removeEventListener('loadingdone', scheduleFit)
+})
 </script>
 
 <style scoped>
@@ -172,4 +213,15 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
     row-gap: var(--rhythm);
   }
 }
+/* Match About's 40px/20px desktop copy insets and 22px paragraph rhythm.
+   The heading gap, footer space, fonts and 40/60 split stay unchanged. */
+@media (min-width: 1051px) {
+  .advantages--fit .advantages__panel { padding-right: 0; }
+  .advantages--fit .advantages__inner {
+    margin-left: 0;
+    padding-inline: 40px 20px;
+  }
+  .advantages--fit .advantages__list { row-gap: 22px; }
+}
+
 </style>

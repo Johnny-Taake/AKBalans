@@ -1,6 +1,7 @@
 import landscape from '@/assets/recorded/water-landscape.mp4';
 import portrait from '@/assets/recorded/water-portrait.mp4';
 import type { AnimationScene } from './types';
+import { WATER_RECORDING_IMPACT } from './water-recording-layout';
 
 // These times match scripts/render-water-fallback.mjs. Every cycle, including
 // the first appearance, begins with the same pair of jumps on calm water.
@@ -60,12 +61,14 @@ export function createRecordedWater(host: HTMLElement, button: HTMLButtonElement
   function resize(width: number, height: number) {
     const rect = host.getBoundingClientRect(), target = button.getBoundingClientRect();
     const y = Math.max(.1, Math.min(.9, (target.top + target.height / 2 - rect.top - offset) / height));
-    // The recorded impact is at 50% / 62%. Overscan only as much as necessary
-    // to keep it below the real button, including taller mobile layouts.
-    const videoHeight = height * Math.max(y / .62, (1 - y) / .38);
+    const orientation = width > height ? 'landscape' : 'portrait';
+    const impactY = WATER_RECORDING_IMPACT[orientation];
+    // Match the recording's impact to the actual button, including safe areas
+    // and short layouts, using the same composition as the live scene.
+    const videoHeight = height * Math.max(y / impactY, (1 - y) / (1 - impactY));
     video.style.height = `${videoHeight}px`;
-    video.style.top = `${height * y - videoHeight * .62}px`;
-    const next = width > height ? landscape : portrait;
+    video.style.top = `${height * y - videoHeight * impactY}px`;
+    const next = orientation === 'landscape' ? landscape : portrait;
     if (next === source) return;
     restoreTime = loaded ? video.currentTime : 0;
     loaded = false;pause();video.style.visibility = 'hidden';

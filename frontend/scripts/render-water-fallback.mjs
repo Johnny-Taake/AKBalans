@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
+import { WATER_RECORDING_IMPACT } from '../src/animations/water-recording-layout.ts';
 const { default: puppeteer } = await import(process.env.PUPPETEER_MODULE || 'puppeteer-core');
 const base = process.env.RENDER_URL || 'http://127.0.0.1:5187';
 const work = process.env.RENDER_WORK || '/tmp/ak-water-render';
@@ -15,12 +16,14 @@ const browser = await puppeteer.launch({
 });
 try {
   for (const [name, width, height] of [['landscape', 768, 432], ['portrait', 432, 768]]) {
+    if (process.argv.includes('--portrait-only') && name !== 'portrait') continue;
+    const impactY = WATER_RECORDING_IMPACT[name];
     const dir = `${work}/${name}`;mkdirSync(dir, { recursive: true });
     const page = await browser.newPage();
     await page.setViewport({ width, height, deviceScaleFactor: 1 });
     await page.setRequestInterception(true);
     page.on('request', request => request.url().endsWith('/__water-recording')
-      ? request.respond({ contentType: 'text/html', body: `<style>html,body{margin:0;overflow:hidden}canvas{display:block;width:100vw;height:100vh}button{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);width:200px;height:40px;opacity:0}</style><canvas></canvas><button></button>` })
+      ? request.respond({ contentType: 'text/html', body: `<style>html,body{margin:0;overflow:hidden}canvas{display:block;width:100vw;height:100vh}button{position:absolute;left:50%;top:${impactY * 100}%;transform:translate(-50%,-50%);width:200px;height:40px;opacity:0}</style><canvas></canvas><button></button>` })
       : request.continue());
     await page.goto(`${base}/__water-recording`);
     await page.evaluate(async ({ width, height }) => {

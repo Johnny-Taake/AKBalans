@@ -63,28 +63,30 @@ onUnmounted(() => {
           КОНТАКТЫ
         </h1>
 
-        <div class="contacts__row">
-          <div class="contacts__label">АДРЕС:</div>
-          <div class="contacts__value">{{ CONTACTS.address }}</div>
-        </div>
-
-        <div class="contacts__row">
-          <div class="contacts__label">ЭЛ. ПОЧТА:</div>
-          <div class="contacts__value">
-            <a v-if="isValidEmail(CONTACTS.email)" class="contacts__link" :href="`mailto:${CONTACTS.email}`">
-              {{ CONTACTS.email }}
-            </a>
+        <div class="contacts__details">
+          <div class="contacts__row">
+            <div class="contacts__label">АДРЕС:</div>
+            <div class="contacts__value">{{ CONTACTS.address }}</div>
           </div>
-        </div>
 
-        <div class="contacts__row">
-          <div class="contacts__label">ТЕЛЕФОН:</div>
-          <div class="contacts__value contacts__phones">
-            <template v-for="phone in CONTACTS.phones" :key="phone">
-              <a v-if="isValidPhone(phone)" class="contacts__link" :href="`tel:${formatPhone(phone)}`">
-                {{ phone }}
+          <div class="contacts__row">
+            <div class="contacts__label">ЭЛ. ПОЧТА:</div>
+            <div class="contacts__value">
+              <a v-if="isValidEmail(CONTACTS.email)" class="contacts__link" :href="`mailto:${CONTACTS.email}`">
+                {{ CONTACTS.email }}
               </a>
-            </template>
+            </div>
+          </div>
+
+          <div class="contacts__row">
+            <div class="contacts__label">ТЕЛЕФОН:</div>
+            <div class="contacts__value contacts__phones">
+              <template v-for="phone in CONTACTS.phones" :key="phone">
+                <a v-if="isValidPhone(phone)" class="contacts__link" :href="`tel:${formatPhone(phone)}`">
+                  {{ phone }}
+                </a>
+              </template>
+            </div>
           </div>
         </div>
       </div>
@@ -178,7 +180,7 @@ onUnmounted(() => {
 }
 
 /* The title already supplies the shared 2rem gap. */
-.contacts__title + .contacts__row {
+.contacts__details > .contacts__row:first-child {
   padding-top: 0;
 }
 
@@ -266,10 +268,21 @@ onUnmounted(() => {
   }
 
   .contacts__content {
-    /* Avoid a second scrollbar caused by horizontal/subpixel overflow. */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  .contacts__title {
+    flex: 0 0 auto;
+  }
+
+  .contacts__details {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    padding-bottom: 0;
     overscroll-behavior-y: auto;
     -webkit-overflow-scrolling: touch;
   }

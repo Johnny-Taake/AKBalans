@@ -1,6 +1,6 @@
 <template>
   <main class="section">
-    <section class="services">
+    <section ref="servicesSection" class="services">
       <div class="container">
         <h1
           class="h1"
@@ -64,6 +64,37 @@ import { useModalState } from '@/composables/useModalState'
 
 const { setServicesModal } = useModalState()
 const active = ref<number | null>(null)
+const servicesSection = ref<HTMLElement | null>(null)
+let fitFrame = 0
+let fitObserver: ResizeObserver | undefined
+
+function fitNearlyFullScreen() {
+  fitFrame = 0
+  const section = servicesSection.value
+  if (!section) return
+  // Always measure the original cards so crossing the threshold cannot cause
+  // oscillation between the compact and natural layouts.
+  section.style.removeProperty('--card-height-reduction')
+  const container = section.querySelector<HTMLElement>('.container')!
+  const cells = [...section.querySelectorAll<HTMLElement>('.cell')]
+  const rows = new Map<number, number>()
+  for (const cell of cells) rows.set(cell.offsetTop, Math.max(rows.get(cell.offsetTop) ?? 0, cell.offsetHeight))
+  const viewportHeight = parseFloat(getComputedStyle(section).minHeight)
+  const overflow = container.getBoundingClientRect().height - viewportHeight
+  if (overflow <= 1 || !rows.size) return
+  const reduction = (overflow + 1) / rows.size
+  // At most 25% / 60px per row: shrink only the blue rectangles, not text,
+  // heading or spacing. A genuinely tall section keeps its natural layout.
+  if (reduction > Math.min(60, Math.min(...rows.values()) * .25)) return
+  section.style.setProperty('--card-height-reduction', `${reduction}px`)
+  // Long labels and their padding still have priority over fitting a screen.
+  if (container.getBoundingClientRect().height > viewportHeight + 1) {
+    section.style.removeProperty('--card-height-reduction')
+  }
+}
+function scheduleFit() {
+  if (!fitFrame) fitFrame = requestAnimationFrame(fitNearlyFullScreen)
+}
 
 const svcList = computed<readonly Service[]>(() => {
   return Array.isArray(services)
@@ -91,8 +122,20 @@ function closeNow() {
 function onEsc(e: KeyboardEvent) {
   if (e.key === 'Escape' && isOpen.value) closeNow()
 }
-onMounted(() => window.addEventListener('keydown', onEsc))
+onMounted(() => {
+  window.addEventListener('keydown', onEsc)
+  window.addEventListener('resize', scheduleFit)
+  document.fonts.addEventListener('loadingdone', scheduleFit)
+  fitObserver = new ResizeObserver(scheduleFit)
+  const heading = servicesSection.value?.querySelector('h1')
+  if (heading) fitObserver.observe(heading)
+  scheduleFit()
+})
 onBeforeUnmount(() => {
+  cancelAnimationFrame(fitFrame)
+  fitObserver?.disconnect()
+  window.removeEventListener('resize', scheduleFit)
+  document.fonts.removeEventListener('loadingdone', scheduleFit)
   window.removeEventListener('keydown', onEsc)
   unlockBody()
 })
@@ -177,12 +220,12 @@ watch(isOpen, (now, prev) => {
 
 .cell {
   display: flex;
-  min-height: 140px;
+  min-height: calc(140px - var(--card-height-reduction, 0px));
 }
 
 .card {
   width: 100%;
-  min-height: 240px;
+  min-height: calc(240px - var(--card-height-reduction, 0px));
 
   display: flex;
   align-items: center;
@@ -200,7 +243,7 @@ watch(isOpen, (now, prev) => {
 
 @media (max-width: 700px) {
   .card {
-    min-height: 100px;
+    min-height: calc(100px - var(--card-height-reduction, 0px));
   }
 }
 
