@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, useId } from 'vue';
+import { getPageObserverRoot } from '@/utils/pageScroll';
 import logo from '@/assets/images/logo_texture.webp';
 import recessPlate from '@/assets/images/logo-recess-plate.webp';
 import recording from '@/assets/recorded/about-ball.webp';
@@ -38,7 +39,7 @@ onMounted(() => {
   observer = new IntersectionObserver(([entry]) => {
     visible = !!entry && entry.isIntersecting && entry.intersectionRatio >= .6;
     startWhenVisible();
-  }, { root: element.value?.closest('.pages') ?? null, threshold: [0, .6] });
+  }, { root: getPageObserverRoot(), threshold: [0, .6] });
   observer.observe(element.value!);
   window.addEventListener('site-ready', startWhenVisible);
   document.addEventListener('visibilitychange', startWhenVisible);

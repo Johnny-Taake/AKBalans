@@ -1,13 +1,17 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useModalState } from './useModalState'
+import { usesDocumentScroll } from '@/utils/pageScroll'
+import { lockBody as lockDocument, unlockBody as unlockDocument } from '@/utils/bodyLock'
 
 const isOpen = ref(false)
 const { setNavigationModal } = useModalState()
 
 function lockBody() {
+  if (usesDocumentScroll) return lockDocument()
   document.body.classList.add('body-locked')
 }
 function unlockBody() {
+  if (usesDocumentScroll) return unlockDocument()
   document.body.classList.remove('body-locked')
 }
 function open() {

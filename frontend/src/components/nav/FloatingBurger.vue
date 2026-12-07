@@ -2,6 +2,7 @@
 import { ref, onMounted, onBeforeUnmount, computed } from "vue";
 import { useGlassNav } from "@/composables/useGlassNav";
 import { useModalState } from "@/composables/useModalState";
+import { getPageObserverRoot } from "@/utils/pageScroll";
 
 const { open } = useGlassNav();
 const { isAnyModalOpen } = useModalState();
@@ -36,7 +37,7 @@ onMounted(() => {
   markerObserver = new MutationObserver(readHeaderMarker);
   markerObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
-  const rootEl = document.querySelector<HTMLElement>(".pages") || undefined;
+  const rootEl = getPageObserverRoot();
   const homeEl = document.querySelector<HTMLElement>("#home");
 
   if (homeEl) {

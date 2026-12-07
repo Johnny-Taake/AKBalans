@@ -37,6 +37,13 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
   padding: max(20svh, 100px) max(16px, 4vw) 34svh;
 }
 
+/* Reserve the full screen only for Safari's document-scrolling mode.
+   Put the extra space below the composition to retain title/CTA positions. */
+:global(html.safari-document-scroll .hero) {
+  min-height: 100lvh;
+  padding-bottom: calc(34svh + 100lvh - 100svh);
+}
+
 .hero__video,
 .hero__image {
   position: absolute;

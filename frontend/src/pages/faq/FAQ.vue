@@ -30,6 +30,7 @@
 
 <script setup lang="ts">
 import type { FAQ } from '@/types'
+import { getPageScroller, usesDocumentScroll } from '@/utils/pageScroll'
 import { FAQContent } from '@/assets/data/content'
 import { nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 
@@ -51,13 +52,16 @@ let focusTimer: number | undefined
 
 function revealWithinFaq(el: HTMLElement, center = false) {
   const section = sectionEl.value
-  const scroller = section?.closest<HTMLElement>('.pages')
+  const scroller = getPageScroller()
   if (!section || !scroller) return
-  const viewport = scroller.getBoundingClientRect()
+  const viewport = usesDocumentScroll ? { top: 0 } : scroller.getBoundingClientRect()
   const rect = el.getBoundingClientRect()
   const bottom = viewport.top + scroller.clientHeight
   if (rect.top >= viewport.top && rect.bottom <= bottom) return
   const bounds = section.getBoundingClientRect()
+  // The answer animation finishes later. Do not pull the reader back if they
+  // have already scrolled or navigated away from FAQ during that animation.
+  if (bounds.bottom <= viewport.top || bounds.top >= bottom) return
   const min = Math.max(0, scroller.scrollTop + bounds.top - viewport.top)
   const max = Math.max(min, scroller.scrollTop + bounds.bottom - bottom)
   const delta = center

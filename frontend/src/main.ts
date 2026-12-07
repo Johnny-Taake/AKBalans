@@ -2,6 +2,9 @@ import { createApp } from "vue";
 import "./styles/main.css";
 import App from "./App.vue";
 import "@/styles/foundation.css";
+import { usesDocumentScroll } from "@/utils/pageScroll";
+
+document.documentElement.classList.toggle('safari-document-scroll', usesDocumentScroll);
 
 // Only reloads resume reading. A fresh visit (including a reopened tab)
 // starts at home, even if the browser restored the tab's session storage.

@@ -51,7 +51,7 @@ defineProps<{ data: About }>();
   position: relative;
   color: var(--black);
   overflow: hidden;
-  min-height: max(720px, 100dvh);
+  min-height: max(720px, var(--section-viewport-height, 100dvh));
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -272,7 +272,7 @@ defineProps<{ data: About }>();
 }
 @media (min-width: 1920px) {
   .about {
-    min-height: clamp(720px, 100dvh, 1080px);
+    min-height: clamp(720px, var(--section-viewport-height, 100dvh), 1080px);
   }
 }
 </style>

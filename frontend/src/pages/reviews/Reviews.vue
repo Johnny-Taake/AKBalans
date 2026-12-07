@@ -222,7 +222,7 @@ onUnmounted(() => {
 
 .reviews {
   min-height: calc(100svh - var(--header-h, 80px) - var(--reviews-head));
-  min-height: calc(100dvh - var(--header-h, 80px) - var(--reviews-head));
+  min-height: calc(var(--section-viewport-height, 100dvh) - var(--header-h, 80px) - var(--reviews-head));
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
@@ -361,7 +361,7 @@ onUnmounted(() => {
   }
 
   .reviews {
-    min-height: calc(100dvh - var(--header-h, 80px) - (var(--reviews-head) * 0.9));
+    min-height: calc(var(--section-viewport-height, 100dvh) - var(--header-h, 80px) - (var(--reviews-head) * 0.9));
   }
 }
 

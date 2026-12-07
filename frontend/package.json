@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
+    "test:scroll": "node --experimental-strip-types --test scripts/section-snap.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

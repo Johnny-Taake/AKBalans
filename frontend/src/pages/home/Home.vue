@@ -6,14 +6,15 @@
     <RecordedTop />
 
     <div
-      class="absolute inset-0 pointer-events-none bg-gradient-to-tr from-black/60 via-black/30 to-transparent z-0"
+      class="home-scene-overlay absolute inset-0 pointer-events-none bg-gradient-to-tr from-black/60 via-black/30 to-transparent z-0"
     ></div>
+    <div v-if="usesDocumentScroll" class="home-browser-shade" aria-hidden="true"></div>
 
     <FirstPageHeader />
     <div
       class="home-container relative z-10 mx-auto w-full max-w-[min(92vw,1200px)] xl:max-w-[1280px] 2xl:max-w-[1400px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 min-h-[inherit] grid grid-rows-[auto,1fr,auto] gap-0"
       :style="{
-        paddingTop: 'var(--home-top)',
+        paddingTop: 'calc(var(--home-top) + env(safe-area-inset-top, 0px))',
         paddingBottom: 'var(--home-bottom)',
       }"
     >
@@ -49,6 +50,7 @@
 import RecordedTop from "@/components/ui/RecordedTop.vue";
 import FirstPageHeader from "@/components/layout/FirstPageHeader.vue";
 import ContactCta from "@/components/ui/ContactCta.vue";
+import { usesDocumentScroll } from "@/utils/pageScroll";
 const tags = ["Бухгалтерия", "Налоги", "Кадры", "Документы"];
 const baseUrl = import.meta.env.VITE_APP_API_BASE_URL;
 
@@ -64,6 +66,35 @@ section[aria-label="Home"] {
 
 [aria-label="Home"] > .mx-auto {
   min-height: inherit;
+}
+
+/* The section itself reserves the full screen, so the following section
+   cannot appear beneath a merely oversized background. */
+:global(html.safari-document-scroll .homepage) {
+  min-height: 100lvh;
+  background-color: var(--intro-background);
+}
+
+/* Preserve the previous foreground layout while the backdrop fills Home. */
+:global(html.safari-document-scroll .homepage > .home-container) {
+  min-height: 100svh;
+}
+
+/* Anchor to the full Home backdrop (100lvh), including the area behind
+   Safari's lower toolbar. A broad, faint gradient scrolls with the scene. */
+.home-browser-shade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: calc(clamp(160px, 24lvh, 260px) + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom,
+    transparent,
+    color-mix(in srgb, var(--safari-edge-color) 2%, transparent) 25%,
+    color-mix(in srgb, var(--safari-edge-color) 7%, transparent) 55%,
+    color-mix(in srgb, var(--safari-edge-color) 13%, transparent) 80%,
+    color-mix(in srgb, var(--safari-edge-color) 16%, transparent));
+  pointer-events: none;
 }
 
 h1 {
@@ -97,7 +128,7 @@ h1 {
 /* Anchor desktop content to the screen rather than zoom-dependent text margins. */
 @media (min-width: 1024px) {
   .home-container {
-    padding-top: 31svh !important;
+    padding-top: calc(31svh + env(safe-area-inset-top, 0px)) !important;
     grid-template-rows: 32svh 1fr auto;
     grid-template-columns: minmax(0, 1fr);
   }

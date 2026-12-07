@@ -3,7 +3,10 @@ import { onMounted, onUnmounted, ref, shallowReactive, markRaw, nextTick, type C
 import { ABOUT } from "@/assets/data/content";
 import { navigateToSection, setSectionPreparation } from "@/utils/sectionNavigation";
 import GlassNav from "@/components/nav/GlassNav.vue";
+import SafariHomeChrome from "@/components/layout/SafariHomeChrome.vue";
 import FloatingBurger from "@/components/nav/FloatingBurger.vue";
+import { getPageScroller, getPageObserverRoot, getPagePreloadMargin, usesDocumentScroll } from "@/utils/pageScroll";
+import { installSectionSnap } from "@/utils/sectionSnap";
 
 const pages = ref<HTMLElement | null>(null);
 const scrollStorageKey = `ak-balans:scroll:${location.pathname}${location.search}`;
@@ -11,57 +14,11 @@ const scrollStorageKey = `ak-balans:scroll:${location.pathname}${location.search
 let booting = true;
 let disposed = false;
 let observer: IntersectionObserver | undefined;
+let preloadResizeFrame = 0;
+let disposeSectionSnap: (() => void) | undefined;
 const loaded = shallowReactive<Record<string, Component>>({});
 const pending = new Map<string, Promise<void>>();
-let departingScreen: HTMLElement | undefined;
-let wheelDirection = 0;
-function resetScrollSnap() {
-  departingScreen?.classList.remove('is-departing');
-  departingScreen = undefined;
-  wheelDirection = 0;
-}
-function softenScrollSnap(event: WheelEvent) {
-  const container = pages.value;
-  if (!container || event.defaultPrevented || event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-  // Map zoom owns its wheel events, including handlers run later by the map API.
-  // Do not stop propagation: the map may listen on an ancestor or document.
-  if (event.target instanceof Element && event.target.closest('.ymap-wrap')) return;
-  const direction = Math.sign(event.deltaY);
-  // Leave nested scrollable content in control of its own wheel gestures.
-  for (let node = event.target instanceof Element ? event.target : null;
-    node && node !== container; node = node.parentElement) {
-    if (node instanceof HTMLElement && /auto|scroll/.test(getComputedStyle(node).overflowY)
-      && (direction > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 1)) return;
-  }
-  const start = container.scrollTop;
-  const reversed = wheelDirection !== 0 && direction !== wheelDirection;
-  if (direction !== wheelDirection) resetScrollSnap();
-  wheelDirection = direction;
-  const padding = parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
-  const maxScroll = container.scrollHeight - container.clientHeight;
-  const origin = [...container.children].find(node => {
-    const target = Math.max(0, Math.min(maxScroll, (node as HTMLElement).offsetTop - padding));
-    return Math.abs(target - start) <= 3;
-  }) as HTMLElement | undefined;
-  if (origin === departingScreen && origin) return;
-  if (!origin && !reversed) return;
-  // Release only the point we are leaving. Native easing into every other
-  // section stays intact, and reversing direction restores the previous point.
-  if (origin) {
-    departingScreen?.classList.remove('is-departing');
-    departingScreen = origin;
-    origin.classList.add('is-departing');
-  }
-  if (event.cancelable) {
-    // The browser may have already selected the old snap point for this first
-    // wheel event. Apply the same delta after releasing it; later events remain native.
-    event.preventDefault();
-    const unit = event.deltaMode === 2 ? container.clientHeight
-      : event.deltaMode === 1 ? parseFloat(getComputedStyle(container).lineHeight) || 16 : 1;
-    container.scrollTo({ top: start + event.deltaY * unit,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  }
-}
+let nativeAnchorRestorePending = false;
 const loaders: Record<string, () => Promise<{ default: Component }>> = {
   home: () => import('./pages/home/Home.vue'),
   about: () => import('./pages/about/About.vue'),
@@ -80,17 +37,25 @@ try {
       && Number.isFinite(value.offset) && value.heights && typeof value.heights === 'object') saved = value;
 } catch { /* Storage is optional. */ }
 const initialId = saved?.id || (loaders[location.hash.slice(1)] ? location.hash.slice(1) : 'home');
+let savePositionTimer = 0;
+function onDocumentScroll() {
+  // Avoid synchronous storage writes and measuring every section on each
+  // momentum frame. pagehide still saves immediately when leaving the page.
+  window.clearTimeout(savePositionTimer);
+  savePositionTimer = window.setTimeout(saveScrollPosition, 180);
+}
 function currentSection() {
   const container = pages.value;
   if (!container) return undefined;
-  return [...container.children].reverse().find(el => (el as HTMLElement).offsetTop <= container.scrollTop + 1) as HTMLElement | undefined;
+  const scrollTop = getPageScroller()?.scrollTop ?? 0;
+  return [...container.children].reverse().find(el => (el as HTMLElement).offsetTop <= scrollTop + 1) as HTMLElement | undefined;
 }
 function saveScrollPosition() {
-  if (booting || !pages.value) return;
+  if (booting || !pages.value || (usesDocumentScroll && document.body.classList.contains('body-locked'))) return;
   const current = currentSection();
   if (!current) return;
   const heights = Object.fromEntries([...pages.value.children].map(el => [el.id, el.getBoundingClientRect().height]));
-  try { sessionStorage.setItem(scrollStorageKey, JSON.stringify({ id: current.id, offset: pages.value.scrollTop - current.offsetTop, heights })); }
+  try { sessionStorage.setItem(scrollStorageKey, JSON.stringify({ id: current.id, offset: (getPageScroller()?.scrollTop ?? 0) - current.offsetTop, heights })); }
   catch { /* Storage is optional. */ }
 }
 async function loadSection(id: string): Promise<void> {
@@ -100,24 +65,59 @@ async function loadSection(id: string): Promise<void> {
     const module = await loaders[id]!();
     if (disposed) return;
     const anchor = currentSection();
-    const offset = anchor && pages.value ? pages.value.scrollTop - anchor.offsetTop : 0;
+    const scroller = getPageScroller();
+    const offset = anchor && scroller ? scroller.scrollTop - anchor.offsetTop : 0;
+    const anchorTop = anchor?.offsetTop ?? 0;
+    // Multiple imports can render in the same Vue batch. Applying the same
+    // layout delta for each import would multiply it and throw Safari ahead.
+    const restoreNativeAnchor = usesDocumentScroll && !nativeAnchorRestorePending;
+    if (restoreNativeAnchor) nativeAnchorRestorePending = true;
     loaded[id] = markRaw(module.default);
     await nextTick();
+    if (restoreNativeAnchor) nativeAnchorRestorePending = false;
     // Keep the viewed section still when a placeholder above it gains content.
-    if (!booting && anchor && pages.value) {
-      const restored = anchor.offsetTop + offset;
+    if (!booting && anchor && scroller && (!usesDocumentScroll || restoreNativeAnchor)
+      && !(usesDocumentScroll && document.body.classList.contains('body-locked'))) {
+      // Safari's native gesture may advance while Vue renders. Compensate only
+      // for content moving above the anchor, never restore an older scrollTop.
+      const restored = usesDocumentScroll
+        ? scroller.scrollTop + anchor.offsetTop - anchorTop
+        : anchor.offsetTop + offset;
       // Setting even the same scrollTop would cancel an ongoing smooth menu jump.
-      if (Math.abs(pages.value.scrollTop - restored) > 1) pages.value.scrollTop = restored;
+      if (Math.abs(scroller.scrollTop - restored) > 1) scroller.scrollTop = restored;
     }
   })();
   pending.set(id, task);
   try { await task; } finally { pending.delete(id); }
 }
 async function loadNeighborhood(id: string) {
-  resetScrollSnap();
   await loadSection(id);
+  await preloadNeighbors(id);
+}
+async function preloadNeighbors(id: string) {
   const index = sections.indexOf(id);
-  await Promise.all(sections.slice(Math.max(0, index - 1), index + 2).map(loadSection));
+  const neighbors = [sections[index + 1], sections[index + 2], sections[index - 1]];
+  // A failed background prefetch must not block navigation to a ready section.
+  await Promise.all(neighbors.filter((neighbor): neighbor is string => !!neighbor)
+    .map(neighbor => loadSection(neighbor).catch(console.warn)));
+}
+function observeUpcomingSections() {
+  preloadResizeFrame = 0;
+  if (disposed || booting || !pages.value) return;
+  observer?.disconnect();
+  observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        void loadSection(entry.target.id).then(() => observer?.unobserve(entry.target)).catch(console.warn);
+      }
+    }
+  }, { root: getPageObserverRoot(), rootMargin: getPagePreloadMargin() });
+  pages.value.querySelectorAll(':scope > section').forEach(el => {
+    if (!loaded[el.id]) observer!.observe(el);
+  });
+}
+function resizePreloadArea() {
+  if (!preloadResizeFrame) preloadResizeFrame = requestAnimationFrame(observeUpcomingSections);
 }
 setSectionPreparation(loadNeighborhood);
 function placeholderStyle(id: string) {
@@ -169,7 +169,7 @@ const sections = [
 ];
 
 const scrollToSection = (direction: "next" | "prev") => {
-  const container = document.querySelector(".pages");
+  const container = getPageScroller();
   if (!container) return;
   const currentScroll = container.scrollTop;
   const sectionElements = sections
@@ -229,6 +229,9 @@ const handleKeyDown = (e: KeyboardEvent) => {
 };
 
 onMounted(async () => {
+  if (usesDocumentScroll) {
+    window.addEventListener('scroll', onDocumentScroll, { passive: true });
+  }
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("pagehide", saveScrollPosition);
   try {
@@ -237,36 +240,45 @@ onMounted(async () => {
     await loadSection(initialId);
     await nextTick();
     const element = document.getElementById(initialId)!;
-    if (pages.value) pages.value.scrollTo({ top: element.offsetTop + (saved?.offset || 0), behavior: 'instant' });
+    getPageScroller()?.scrollTo({ top: element.offsetTop + (saved?.offset || 0), behavior: 'instant' });
     await waitForVisibleContent(element);
+    // The first screen's assets are ready. Use the loader's remaining display
+    // time to mount neighbours and start their CSS backgrounds/images early.
+    void preloadNeighbors(initialId);
   } catch (error) {
     console.warn('Initial section unavailable', error);
   } finally {
     booting = false;
     await finishLoadingScreen();
     if (!disposed) {
-      observer = new IntersectionObserver(entries => {
-        for (const entry of entries) if (entry.isIntersecting) void loadSection(entry.target.id).catch(console.warn);
-      }, { root: pages.value, rootMargin: '100% 0px' });
-      pages.value?.querySelectorAll(':scope > section').forEach(el => observer!.observe(el));
+      const scroller = getPageScroller();
+      if (pages.value && scroller) disposeSectionSnap = installSectionSnap(pages.value, scroller, usesDocumentScroll);
+      observeUpcomingSections();
+      window.addEventListener('resize', resizePreloadArea);
     }
   }
 });
 
 onUnmounted(() => {
+  window.clearTimeout(savePositionTimer);
+  if (usesDocumentScroll) {
+    window.removeEventListener('scroll', onDocumentScroll);
+  }
   disposed = true;
   observer?.disconnect();
-  resetScrollSnap();
+  cancelAnimationFrame(preloadResizeFrame);
+  window.removeEventListener('resize', resizePreloadArea);
+  disposeSectionSnap?.();
   window.removeEventListener("keydown", handleKeyDown);
   window.removeEventListener("pagehide", saveScrollPosition);
 });
 </script>
 
 <template>
+  <SafariHomeChrome v-if="usesDocumentScroll" />
   <GlassNav />
   <FloatingBurger class="floating-burger" />
-  <main ref="pages" class="pages" @scroll.passive="saveScrollPosition"
-    @wheel="softenScrollSnap" @touchstart.passive="resetScrollSnap">
+  <main ref="pages" class="pages" @scroll.passive="onDocumentScroll">
     <section v-for="id in sections" :key="id" :id="id" class="screen section" :style="placeholderStyle(id)">
       <component :is="loaded[id]" v-if="loaded[id]" v-bind="id === 'about' ? { data: ABOUT } : {}" />
     </section>
@@ -293,20 +305,47 @@ body {
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  scroll-snap-type: y proximity;
+  scroll-snap-type: none;
   scroll-padding-top: var(--header-h);
   scroll-padding-bottom: 1px;
 }
 
 .screen {
+  position: relative;
   min-height: 100svh;
-  scroll-snap-align: start;
-  scroll-snap-stop: normal;
 }
 
-/* Wheel departure is relaxed; all destination snap points remain native. */
-.screen.is-departing {
-  scroll-snap-align: none;
+/* Safari's browser chrome follows document scrolling, not a nested scroller.
+   All other browsers retain the original .pages layout and scroll behavior. */
+html.safari-document-scroll {
+  --section-viewport-height: 100svh;
+  height: auto;
+  min-height: 100%;
+  overflow-x: clip;
+  overflow-y: auto;
+  overflow-anchor: none;
+  /* Explicit proximity below avoids WebKit re-snapping during layout changes. */
+  scroll-snap-type: none;
+  scroll-padding-top: var(--header-h);
+  scroll-padding-bottom: 1px;
+}
+
+html.safari-document-scroll body {
+  height: auto;
+  min-height: 100svh;
+  overflow: visible;
+}
+
+
+
+html.safari-document-scroll body.body-locked {
+  overflow: hidden;
+}
+
+html.safari-document-scroll .pages {
+  height: auto;
+  overflow: visible;
+  scroll-snap-type: none;
 }
 
 /* Keep content-driven sections compact on ultra-wide layout viewports. */

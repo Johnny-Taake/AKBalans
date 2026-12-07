@@ -8,6 +8,7 @@
 </template>
 
 <script setup lang="ts">
+import { getPageObserverRoot, getPagePreloadMargin } from '@/utils/pageScroll';
 import { inject, onMounted, onBeforeUnmount, ref } from 'vue';
 import { chooseWaterMode } from '@/animations/water-capability';
 import { waterPreviewMode } from '@/animations/water-preview';
@@ -132,7 +133,7 @@ onMounted(() => {
         preparation?.disconnect();
         void initialize();
       }
-    }, { root: host.value?.closest('.pages') ?? null, rootMargin: '100% 0px' });
+    }, { root: getPageObserverRoot(), rootMargin: getPagePreloadMargin() });
     preparation.observe(host.value!);
   }
   canvas.value?.addEventListener('webglcontextlost', contextLost);

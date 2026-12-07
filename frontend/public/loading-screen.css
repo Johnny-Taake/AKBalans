@@ -1,22 +1,70 @@
 /* Shared by index.html and loading-preview.html. No images, fonts or JS needed.
    Edit palette and cycle here; keep animations limited to transform / opacity. */
+:root {
+  --intro-background: #191b1c;
+}
+/* The Home edge starts only after the original loader has been removed. */
+html.safari-document-scroll {
+  --safari-edge-color: var(--white, #ffffff);
+}
+html.safari-document-scroll:not(:has(#site-loader)) { color-scheme: light; }
+#safari-home-chrome { display: none; }
+html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: max(6px, env(safe-area-inset-top, 0px));
+  background: var(--safari-edge-color);
+  pointer-events: none;
+  /* Above Home's header (100), below navigation (900) and modal backdrops (1000). */
+  z-index: 899;
+  transition: opacity 160ms ease-out, visibility 0s;
+}
+html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome.is-clear {
+  visibility: hidden;
+  transition: opacity 160ms ease-out, visibility 0s 160ms;
+}
+#safari-home-chrome::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--edge-feather-height, 72px);
+  background: linear-gradient(to bottom,
+    var(--safari-edge-color),
+    color-mix(in srgb, var(--safari-edge-color) 62%, transparent) 20%,
+    color-mix(in srgb, var(--safari-edge-color) 25%, transparent) 45%,
+    color-mix(in srgb, var(--safari-edge-color) 6%, transparent) 72%,
+    transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome,
+  html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome.is-clear { transition: none; }
+}
 .site-loader {
-  --loader-bg: #191b1c;
+  --loader-bg: var(--intro-background);
   --loader-ink: #edeae3;
   --loader-metal: #bcb3a0;
   --loader-cycle: 5.6s;
   position: fixed;
   inset: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 10000;
   display: grid;
   place-items: center;
   overflow: hidden;
   color: var(--loader-ink);
-  background: radial-gradient(ellipse at 35% 30%, #34332e 0%, transparent 60%), var(--loader-bg);
+  background: var(--loader-bg);
   font-family: Georgia, 'Times New Roman', serif;
   text-align: center;
 }
 .site-loader[hidden] { display: none; }
+/* viewport-fit=cover lets this actual backdrop fill the system safe areas.
+   Only the content is inset; no detached strip or negative top offset. */
 .site-loader__content { display: grid; justify-items: center; padding: 32px; }
 .site-loader__brand { margin: 0; font-size: clamp(30px, 6vw, 42px); font-weight: 400; letter-spacing: .16em; padding-left: .16em; line-height: 1.2; }
 .site-loader__caption { margin: 18px 0 0; font: 11px/1.5 Arial, sans-serif; letter-spacing: .25em; color: #c1bdb4; }
@@ -36,7 +84,7 @@
 @keyframes loader-reveal { to { visibility: visible; } }
 
 /* Keep partially assembled content behind the initial screen, without changing layout. */
-html:has(#site-loader):not(:has([data-preview])), html:has(#site-loader):not(:has([data-preview])) body { background: #191b1c; }
+html:has(#site-loader):not(:has([data-preview])), html:has(#site-loader):not(:has([data-preview])) body { background: var(--intro-background); }
 /* Opacity also hides children with their own visibility:visible (e.g. WebGL canvas).
    Do not use display:none: layout and intersection measurements must keep working. */
 #app:not([data-ready]) { opacity: 0; pointer-events: none; }

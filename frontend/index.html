@@ -8,7 +8,20 @@
     <link rel="icon" type="image/svg+xml" href="/Logo.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      // Apply Safari appearance before the loader's first paint. Keep this
+      // narrow opt-in aligned with supportsSafariDocumentScroll in pageScroll.ts.
+      (() => {
+        const ua = navigator.userAgent;
+        const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+        if (ios && !standalone && /Version\/\d+.*Safari\/\d+[.\d]*$/.test(ua)
+          && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|GSA\//.test(ua)) {
+          document.documentElement.classList.add('safari-document-scroll');
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="/loading-screen.css" />
     <link rel="stylesheet" href="/logo-motion.css" />
     <!-- Archived poster technique (disabled):
@@ -29,6 +42,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   </head>
   <body>
+    <div id="safari-home-chrome" aria-hidden="true"></div>
   <div id="site-loader" class="site-loader" role="status" aria-label="Загрузка сайта">
     <div class="site-loader__content" aria-hidden="true">
       <p class="site-loader__brand">АК БАЛАНС</p>

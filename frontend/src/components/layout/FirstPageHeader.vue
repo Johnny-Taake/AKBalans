@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { navigateToSection } from "@/utils/sectionNavigation";
+import { usesDocumentScroll } from "@/utils/pageScroll";
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
 
 type NavItem = { label: string; target: string };
@@ -39,6 +40,9 @@ const onScroll = () => {
 };
 
 onMounted(() => {
+  // Keep the home header in its original absolute layout when Safari scrolls
+  // the document; switching to sticky would insert its height into the page.
+  if (usesDocumentScroll) return;
   lastY.value = window.scrollY || 0;
   atTop.value = lastY.value < 10;
   window.addEventListener("scroll", onScroll, { passive: true });

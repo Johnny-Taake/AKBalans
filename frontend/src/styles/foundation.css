@@ -1,6 +1,6 @@
 :root {
-  --header-row-top: 1.25rem;
-  --section-title-top: 3rem;
+  --header-row-top: calc(1.25rem + env(safe-area-inset-top, 0px));
+  --section-title-top: calc(3rem + env(safe-area-inset-top, 0px));
   --header-row-height: 5rem;
   --header-row-padding-top: 1rem;
   --page-max: 1300px;

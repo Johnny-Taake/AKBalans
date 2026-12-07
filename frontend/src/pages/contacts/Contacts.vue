@@ -1,12 +1,58 @@
 <script setup lang="ts">
+import { onMounted, onUnmounted, ref } from "vue";
+import { usesDocumentScroll } from "@/utils/pageScroll";
 import YandexMap from "@/components/features/YandexMap.vue";
 import { CONTACTS } from "@/assets/data/content";
 import { isValidPhone, formatPhone } from "@/utils/phone";
 import { isValidEmail } from "@/utils/email";
+
+const section = ref<HTMLElement | null>(null);
+let viewport: VisualViewport | null = null;
+let resizeObserver: ResizeObserver | undefined;
+let frame = 0;
+
+function updateBottomInset() {
+  frame = 0;
+  const scroller = section.value?.closest<HTMLElement>('.pages');
+  if (!section.value || !scroller || !viewport) return;
+  // The nested scroller can extend behind Safari's toolbar. Reserve only
+  // the obscured area, without adding a fixed toolbar-sized gap elsewhere.
+  // Pinch zoom should not change the document's layout.
+  const bottom = usesDocumentScroll ? document.documentElement.clientHeight : scroller.getBoundingClientRect().bottom;
+  const inset = Math.abs(viewport.scale - 1) < 0.01
+    ? Math.max(0, bottom - viewport.offsetTop - viewport.height)
+    : 0;
+  section.value.style.setProperty('--contacts-bottom-inset', `${inset}px`);
+}
+
+function scheduleBottomInset() {
+  if (!frame) frame = requestAnimationFrame(updateBottomInset);
+}
+
+onMounted(() => {
+  viewport = window.visualViewport;
+  viewport?.addEventListener('resize', scheduleBottomInset);
+  viewport?.addEventListener('scroll', scheduleBottomInset);
+  window.addEventListener('resize', scheduleBottomInset);
+  const scroller = section.value?.closest('.pages');
+  if (scroller) {
+    resizeObserver = new ResizeObserver(scheduleBottomInset);
+    resizeObserver.observe(scroller);
+  }
+  updateBottomInset();
+});
+
+onUnmounted(() => {
+  viewport?.removeEventListener('resize', scheduleBottomInset);
+  viewport?.removeEventListener('scroll', scheduleBottomInset);
+  window.removeEventListener('resize', scheduleBottomInset);
+  resizeObserver?.disconnect();
+  cancelAnimationFrame(frame);
+});
 </script>
 
 <template>
-  <section class="contacts-section">
+  <section ref="section" class="contacts-section">
     <div class="contacts container">
       <div class="contacts__map">
         <YandexMap :width="'100%'" :height="'var(--contacts-map-h)'" :controls="['zoomControl']" :openBalloon="false" />
@@ -171,10 +217,15 @@ import { isValidEmail } from "@/utils/email";
 
 .contacts__tagline {
   padding: var(--section-footer-space) var(--pad-x);
+  padding-bottom: calc(var(--section-footer-space) + var(--contacts-bottom-inset, 0px));
   text-align: center;
   letter-spacing: 0.04em;
   opacity: 0.9;
   word-break: break-word;
+}
+
+:global(html.safari-document-scroll .contacts__tagline) {
+  padding-bottom: calc(var(--section-footer-space) + max(env(safe-area-inset-bottom, 0px), var(--contacts-bottom-inset, 0px)));
 }
 
 @media (min-width: 801px) {

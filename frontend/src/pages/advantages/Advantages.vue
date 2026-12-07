@@ -36,7 +36,7 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
   grid-template-columns: 1fr 1fr;
   min-height: 100vh;
   min-height: 100svh;
-  min-height: 100dvh;
+  min-height: var(--section-viewport-height, 100dvh);
   width: 100%;
   overflow: hidden;
 }
@@ -156,7 +156,7 @@ import backgroundImageHorizontal from '@/assets/images/background-texture.webp'
   .advantages {
     max-width: 1920px;
     margin-inline: auto;
-    min-height: min(100dvh, 1080px);
+    min-height: min(var(--section-viewport-height, 100dvh), 1080px);
   }
 
   .advantages__inner {
