@@ -1,8 +1,12 @@
 import { installViewportAnchor } from './viewportAnchor.ts';
 
-// A single nearest target after scrolling stops, independent of direction.
+function correctionRadius(radius: number, reverse: boolean) {
+  return reverse ? radius * .6 : radius;
+}
+
+// A single nearest target after scrolling stops; reverse corrections have 60% reach.
 // On the side facing another nearby edge, keep a dead zone between captures.
-export function nearestSnapEdge(edges: number[], position: number, radius = 48): number | undefined {
+export function nearestSnapEdge(edges: number[], position: number, radius = 48, direction = 0): number | undefined {
   const sorted = [...new Set(edges)].sort((a, b) => a - b);
   const nearest = sorted.reduce<number | undefined>((best, edge) =>
     best === undefined || Math.abs(edge - position) < Math.abs(best - position) ? edge : best, undefined);
@@ -13,7 +17,8 @@ export function nearestSnapEdge(edges: number[], position: number, radius = 48):
   const gap = position < nearest
     ? nearest - (sorted[index - 1] ?? -Infinity)
     : (sorted[index + 1] ?? Infinity) - nearest;
-  if (Math.abs(nearest - position) <= Math.min(radius, gap / 4)) return nearest;
+  const reach = correctionRadius(Math.min(radius, gap / 4), (nearest - position) * direction < 0);
+  if (Math.abs(nearest - position) <= reach) return nearest;
 }
 
 export function getSnapEdges(sections: { id: string; top: number; height: number }[],
@@ -50,6 +55,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
   let lastWheel = -Infinity;
   let timer = 0;
   let direction = 0;
+  let lastPosition = position();
   let wheelStep: { target: number; direction: number; lastInput: number } | undefined;
   const nativeScrollEnd = 'onscrollend' in scrollEvents;
   const viewport = window.visualViewport;
@@ -74,6 +80,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
       || (wheel && (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)))) { cancel(); return; }
     if (sameWheelGesture) return;
     direction = event instanceof WheelEvent ? Math.sign(event.deltaY) : 0;
+    lastPosition = position();
     armed = true;
   }
   function scrollTo(top: number) {
@@ -133,14 +140,15 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     if (document.body.classList.contains('body-locked') || (viewport && Math.abs(viewport.scale - 1) > .01)) return;
     const points = readEdges();
     const topRadius = Math.min(96, scroller.clientHeight * .16);
-    const target = nearestSnapEdge(points.map(point => point.top), position(), topRadius);
+    const target = nearestSnapEdge(points.map(point => point.top), position(), topRadius, direction);
     const destination = points.find(point => point.top === target);
     // The document end always guards against attraction to Contacts' top,
     // even when Safari temporarily reports no toolbar overlap. Do not add
     // bottom correction in the classic, unobscured viewport.
     if (documentScroll && destination?.alignment === 'bottom' && !hasBottomOverlay()) return;
     const radius = destination?.alignment === 'bottom' ? 48 : topRadius;
-    if (target !== undefined && destination && Math.abs(target - position()) <= radius) {
+    const reach = correctionRadius(radius, target !== undefined && (target - position()) * direction < 0);
+    if (target !== undefined && destination && Math.abs(target - position()) <= reach) {
       scrollTo(target);
     }
   }
@@ -170,6 +178,12 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     // idle fallback even when the event exists, resetting it on EVERY frame.
     if (armed && !touching) timer = window.setTimeout(settle, nativeScrollEnd ? 300 : 240);
   }
+  function scrolled() {
+    const current = position();
+    if (armed && current !== lastPosition) direction = Math.sign(current - lastPosition);
+    lastPosition = current;
+    schedule();
+  }
   function scrollEnded() {
     window.clearTimeout(timer);
     // A wheel burst can emit several scrollend events. Wait for the burst to
@@ -183,7 +197,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
   window.addEventListener('touchcancel', cancel, { passive: true });
   window.addEventListener('wheel', begin, { passive: true });
   pages.addEventListener('wheel', stepTallSection, { passive: false });
-  scrollEvents.addEventListener('scroll', schedule, { passive: true });
+  scrollEvents.addEventListener('scroll', scrolled, { passive: true });
   scrollEvents.addEventListener('scrollend', scrollEnded);
   window.addEventListener('resize', schedule);
   window.addEventListener('click', cancel);
@@ -197,7 +211,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     window.removeEventListener('touchcancel', cancel);
     window.removeEventListener('wheel', begin);
     pages.removeEventListener('wheel', stepTallSection);
-    scrollEvents.removeEventListener('scroll', schedule);
+    scrollEvents.removeEventListener('scroll', scrolled);
     scrollEvents.removeEventListener('scrollend', scrollEnded);
     window.removeEventListener('resize', schedule);
     window.removeEventListener('click', cancel);
