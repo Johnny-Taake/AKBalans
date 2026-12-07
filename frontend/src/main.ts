@@ -14,7 +14,7 @@ const navigation = performance.getEntriesByType("navigation")[0] as
 if (navigation?.type !== "reload") {
   try {
     sessionStorage.removeItem(
-      `ak-balans:scroll:${location.pathname}${location.search}`,
+      'ak-balans:scroll:/',
     );
   } catch {
     // The site also works when browser storage is unavailable.

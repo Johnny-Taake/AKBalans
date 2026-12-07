@@ -241,6 +241,7 @@ const props = defineProps<{
   openBtnBg?: string;
   openBtnText?: string;
   openingDelay?: (event: MouseEvent) => number;
+  openOnEntry?: boolean;
 }>();
 
 const label = props.label ?? "Записаться на консультацию";
@@ -314,6 +315,8 @@ function onEsc(e: KeyboardEvent) {
   if (e.key === "Escape" && state.isOpen) close();
 }
 onMounted(() => window.addEventListener("keydown", onEsc));
+watch(() => props.openOnEntry, value => { if (value) open(); });
+onMounted(() => { if (props.openOnEntry) open(); });
 
 watchEffect(async () => {
   if (state.isOpen) {

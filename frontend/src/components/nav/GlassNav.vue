@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { navigateToSection } from "@/utils/sectionNavigation";
-import {
-  computed,
-  ref,
-  nextTick,
-  watch,
-} from "vue";
+import { computed, ref, nextTick, watch } from "vue";
 import { useGlassNav } from "@/composables/useGlassNav";
 
 type NavItem = { label: string; target: string };
@@ -60,7 +55,7 @@ async function goTo(hash: string) {
         aria-labelledby="navTitle"
       >
         <header class="modal__header">
-          <h2 id="navTitle" class="modal__title">Меню</h2>
+          <h2 id="navTitle" class="modal__title">МЕНЮ</h2>
         </header>
         <div class="modal__content">
           <div class="menu">
@@ -69,7 +64,11 @@ async function goTo(hash: string) {
               :key="it.target"
               class="btn menu__btn"
               @click="goTo(it.target)"
-              :ref="(el) => { if (i === 0) firstItemRef = el as HTMLButtonElement | null }"
+              :ref="
+                (el) => {
+                  if (i === 0) firstItemRef = el as HTMLButtonElement | null;
+                }
+              "
             >
               {{ it.label }}
             </button>
@@ -131,7 +130,6 @@ async function goTo(hash: string) {
 .modal__title {
   margin: 0;
   font-size: 20px;
-  font-weight: 600;
   color: var(--c-text);
   text-align: center;
 }

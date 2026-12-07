@@ -10,7 +10,7 @@
         ОТЧЕТНОСТЬ ВОВРЕМЯ
       </h1>
     </div>
-    <ContactCta :label="'ЗАПИСАТЬСЯ НА КОНСУЛЬТАЦИЮ'" :base-url="baseUrl" class="hero__cta" :openBtnBg="'var(--blue-primary)'" :openBtnText="'var(--white)'" :opening-delay="waveOpeningDelay" />
+    <ContactCta :label="'ЗАПИСАТЬСЯ НА КОНСУЛЬТАЦИЮ'" :base-url="baseUrl" class="hero__cta" :openBtnBg="'var(--blue-primary)'" :openBtnText="'var(--white)'" :opening-delay="waveOpeningDelay" :open-on-entry="openConsultation" />
   </section>
 </template>
 
@@ -19,6 +19,7 @@ import SceneBackground from '@/components/ui/SceneBackground.vue'
 import ContactCta from '@/components/ui/ContactCta.vue'
 import heroBg from '@/animations/assets/hero-water-fallback.jpg'
 
+defineProps<{ openConsultation?: boolean }>()
 
 const baseUrl = import.meta.env.VITE_APP_API_BASE_URL
 

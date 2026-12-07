@@ -7,11 +7,14 @@ import SafariHomeChrome from "@/components/layout/SafariHomeChrome.vue";
 import FloatingBurger from "@/components/nav/FloatingBurger.vue";
 import { getPageScroller, getPageObserverRoot, getPagePreloadMargin, usesDocumentScroll } from "@/utils/pageScroll";
 import { installSectionSnap } from "@/utils/sectionSnap";
+import { resolveEntryRoute, sectionIds } from "@/utils/entryRoute";
 
 import { prepareSectionAssets } from "@/utils/sectionAssets";
 
 const pages = ref<HTMLElement | null>(null);
-const scrollStorageKey = `ak-balans:scroll:${location.pathname}${location.search}`;
+const entryRoute = resolveEntryRoute(location.pathname, location.hash);
+const scrollStorageKey = 'ak-balans:scroll:/';
+const openConsultation = ref(false);
 
 let booting = true;
 let disposed = false;
@@ -39,7 +42,9 @@ try {
   if (value && typeof value.id === 'string' && loaders[value.id]
       && Number.isFinite(value.offset) && value.heights && typeof value.heights === 'object') saved = value;
 } catch { /* Storage is optional. */ }
-const initialId = saved?.id || (loaders[location.hash.slice(1)] ? location.hash.slice(1) : 'home');
+// Explicit entry links always take priority over a previous reading position.
+if (entryRoute) saved = undefined;
+const initialId = entryRoute?.section || saved?.id || 'home';
 let savePositionTimer = 0;
 function onDocumentScroll() {
   // Avoid synchronous storage writes and measuring every section on each
@@ -177,16 +182,7 @@ async function finishLoadingScreen() {
   window.dispatchEvent(new Event('site-ready'));
 }
 
-const sections = [
-  "home",
-  "about",
-  "services",
-  "advantages",
-  "reviews",
-  "hero",
-  "faq",
-  "contacts",
-];
+const sections: readonly string[] = sectionIds;
 
 const scrollToSection = (direction: "next" | "prev") => {
   const container = getPageScroller();
@@ -262,6 +258,11 @@ onMounted(async () => {
     const element = document.getElementById(initialId)!;
     getPageScroller()?.scrollTo({ top: element.offsetTop + (saved?.offset || 0), behavior: 'instant' });
     await waitForVisibleContent(element);
+    // Asset/font loading can change section geometry during the first render.
+    if (entryRoute) {
+      element.scrollIntoView({ behavior: 'instant', block: 'start' });
+      history.replaceState(history.state, '', '/');
+    }
     // The first screen's assets are ready. Use the loader's remaining display
     // time to mount neighbours and start their CSS backgrounds/images early.
     void preloadNeighbors(initialId);
@@ -277,6 +278,8 @@ onMounted(async () => {
     booting = false;
     await finishLoadingScreen();
     if (!disposed) {
+      saveScrollPosition();
+      openConsultation.value = entryRoute?.consultation ?? false;
       const scroller = getPageScroller();
       if (pages.value && scroller) disposeSectionSnap = installSectionSnap(pages.value, scroller, usesDocumentScroll);
       observeUpcomingSections();
@@ -307,7 +310,7 @@ onUnmounted(() => {
   <FloatingBurger class="floating-burger" />
   <main ref="pages" class="pages" @scroll.passive="onDocumentScroll">
     <section v-for="id in sections" :key="id" :id="id" class="screen section" :style="placeholderStyle(id)">
-      <component :is="loaded[id]" v-if="loaded[id]" v-bind="id === 'about' ? { data: ABOUT } : {}" />
+      <component :is="loaded[id]" v-if="loaded[id]" v-bind="id === 'about' ? { data: ABOUT } : id === 'hero' ? { openConsultation } : {}" />
     </section>
   </main>
 </template>
