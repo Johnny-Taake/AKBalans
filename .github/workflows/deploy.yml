@@ -47,6 +47,9 @@ jobs:
             ServerAliveCountMax 3
           EOF
           previous=$(ssh -F "$RUNNER_TEMP/deploy-ssh/config" production 'git -C /opt/ak_b_web rev-parse --verify refs/deploy/production 2>/dev/null; true')
+          if [[ "$previous" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$previous^{commit}" 2>/dev/null; then
+            echo "base=$previous" >> "$GITHUB_OUTPUT"
+          fi
           for service in frontend backend; do
             changed=true
             if [[ "$previous" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$previous^{commit}" 2>/dev/null; then
@@ -90,13 +93,18 @@ jobs:
 
       - name: Package and upload release
         env:
+          DEPLOY_BASE: ${{ steps.changes.outputs.base }}
           BUILD_FRONTEND: ${{ steps.changes.outputs.frontend }}
           BUILD_BACKEND: ${{ steps.changes.outputs.backend }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir release
-          git bundle create release/source.bundle HEAD refs/heads/master
+          if [ -n "$DEPLOY_BASE" ]; then
+            git bundle create release/source.bundle HEAD "^$DEPLOY_BASE"
+          else
+            git bundle create release/source.bundle HEAD
+          fi
           cp frontend/scripts/deploy-production.sh release/deploy.sh
           if [ "$BUILD_FRONTEND" = true ]; then
             docker save ak_b_web-frontend:latest | gzip -1 > release/frontend.tar.gz

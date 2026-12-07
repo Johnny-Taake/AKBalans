@@ -23,7 +23,7 @@ for (const failHealth of [false, true]) test(`offline deployment ${failHealth ? 
   git('add','.'); git('commit','-qm','release');
   const revision = git('rev-parse','HEAD');
   const release = join(repo,'.deploy-input',revision); mkdirSync(release,{recursive:true});
-  git('bundle','create',join(release,'source.bundle'),'HEAD');
+  git('bundle','create',join(release,'source.bundle'),'HEAD',`^${previous}`);
   git('checkout','--detach',previous);
   writeFileSync(join(release,'frontend.tar.gz'), gzipSync('test image'));
   writeFileSync(join(bin,'docker'), `#!/bin/bash\necho "$*" >> "$COMMAND_LOG"\nif [ "$1 $2" = 'image inspect' ]; then echo sha256:previous; fi\nif [ "$1" = load ]; then cat >/dev/null; fi\n`,{mode:0o755});
