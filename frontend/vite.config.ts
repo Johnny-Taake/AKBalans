@@ -3,6 +3,8 @@ import { resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
+import { renderSeo } from './src/utils/seo'
+import { sectionIds } from './src/utils/entryRoute'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -24,6 +26,25 @@ export default defineConfig(({ mode }) => {
             tag => tag.replace('>', ' data-app-styles media="print" onload="this.media=\'all\'">'))
           .replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').trim()
       } },
+    }, {
+      name: 'section-seo-documents',
+      transformIndexHtml: {
+        order: 'post',
+        handler(html, context) {
+          return renderSeo(html, context.originalUrl?.split('?')[0] || '/')
+        },
+      },
+      generateBundle: {
+        order: 'post',
+        handler(_options, bundle) {
+          const index = bundle['index.html']
+          if (!index || index.type !== 'asset') throw new Error('Missing index.html for section SEO')
+          for (const route of [...sectionIds, 'consultation']) {
+            this.emitFile({ type: 'asset', fileName: `${route}/index.html`,
+              source: renderSeo(String(index.source), `/${route}`) })
+          }
+        },
+      },
     }, {
       name: 'precompress-static-text',
       apply: 'build',

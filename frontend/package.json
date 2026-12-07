@@ -8,6 +8,7 @@
     "build": "vue-tsc -b && vite build",
     "test:scroll": "node --experimental-strip-types --test scripts/section-snap.test.mjs",
     "test:routes": "node --experimental-strip-types --test scripts/entry-route.test.mjs",
+    "test:seo": "node --experimental-strip-types --test scripts/seo.test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

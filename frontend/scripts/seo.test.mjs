@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { seoPages, siteOrigin } from '../src/utils/seo.ts';
+
+const read = path => readFileSync(new URL(`../dist/${path}`, import.meta.url), 'utf8');
+
+test('built sitemap entries have unique metadata and matching canonical before JavaScript', () => {
+  const urls = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]);
+  assert.deepEqual(urls, Object.values(seoPages).map(page => siteOrigin + page.path));
+  const titles = new Set();
+  const descriptions = new Set();
+  for (const page of Object.values(seoPages)) {
+    const file = page.path === '/' ? 'index.html' : `${page.path.slice(1)}/index.html`;
+    const html = read(file);
+    const url = siteOrigin + page.path;
+    assert.equal((html.match(/<title>/g) || []).length, 1);
+    assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
+    assert.equal((html.match(/name="description"/g) || []).length, 1);
+    assert(html.includes(`<title>${page.title}</title>`));
+    assert(html.includes(`name="description" content="${page.description}"`));
+    assert(html.includes(`rel="canonical" href="${url}"`));
+    assert(html.includes(`property="og:url" content="${url}"`));
+    assert(html.includes(`property="og:title" content="${page.title}"`));
+    assert(html.includes(`property="og:description" content="${page.description}"`));
+    assert(!html.includes('noindex'));
+    assert.equal(gunzipSync(readFileSync(new URL(`../dist/${file}.gz`, import.meta.url))).toString(), html);
+    titles.add(page.title);
+    descriptions.add(page.description);
+  }
+  assert.equal(titles.size, urls.length);
+  assert.equal(descriptions.size, urls.length);
+});
+
+test('secondary routes stay canonical aliases and verification file is preserved', () => {
+  for (const route of ['home', 'advantages', 'hero', 'consultation']) {
+    assert(read(`${route}/index.html`).includes('rel="canonical" href="https://akbalans.ru/"'));
+  }
+  assert(read('robots.txt').includes(`Sitemap: ${siteOrigin}/sitemap.xml`));
+  assert.equal(read('yandex_c1052f8de13a6597.html'), readFileSync(new URL('../public/yandex_c1052f8de13a6597.html', import.meta.url), 'utf8'));
+});

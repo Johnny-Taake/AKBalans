@@ -2,9 +2,9 @@
   <section ref="sectionEl" class="faq">
     <div class="container">
       <div class="faq__inner">
-        <h2 class="faq__title h1 title-wrap mb-8" :style="{ color: 'var(--white)' }">
+        <h1 class="faq__title h1 title-wrap mb-8" :style="{ color: 'var(--white)' }">
           ОТВЕТЫ
-        </h2>
+        </h1>
         <div class="faq__list">
           <article v-for="(item, i) in items" :key="i" class="faq__item" :ref="el => setItemRef(el, i)">
             <button class="faq__q" type="button" :aria-expanded="isOpen(i)" @click="toggle(i)"

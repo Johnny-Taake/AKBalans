@@ -8,6 +8,7 @@ test('every section supports direct and trailing-slash links, plus legacy anchor
     const expected = { section, consultation: false };
     assert.deepEqual(resolveEntryRoute(`/${section}`), expected);
     assert.deepEqual(resolveEntryRoute(`/${section}/`), expected);
+    assert.deepEqual(resolveEntryRoute(`/${section}/index.html`), expected);
     assert.deepEqual(resolveEntryRoute('/', `#${section}`), expected);
   }
 });
