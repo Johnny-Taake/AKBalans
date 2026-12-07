@@ -86,3 +86,16 @@ test('overlaid Safari toolbar permits only the final document bottom in addition
   assert.equal(nearestSnapEdge(overlay.map(p => p.top), 834, 96), 840);
   assert.equal(nearestSnapEdge(overlay.map(p => p.top), 820, 96), undefined);
 });
+
+
+test('Safari Contacts end remains protected when toolbar overlap disappears', () => {
+  for (const extra of [12, 40, 80]) {
+    const sections = [{ id: 'home', top: 0, height: 800 }, { id: 'contacts', top: 800, height: 800 + extra }];
+    const max = 800 + extra;
+    const points = getSnapEdges(sections, 800, max, 0, 0, false, true).map(p => p.top);
+    assert.equal(nearestSnapEdge(points, max, 96), undefined);
+    assert.equal(nearestSnapEdge(points, max + 5, 96), max);
+    assert.equal(nearestSnapEdge(points, max - 2, 96), max);
+    assert.equal(nearestSnapEdge(points, 798, 96), 800);
+  }
+});

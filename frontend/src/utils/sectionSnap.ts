@@ -135,10 +135,18 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     const topRadius = Math.min(96, scroller.clientHeight * .16);
     const target = nearestSnapEdge(points.map(point => point.top), position(), topRadius);
     const destination = points.find(point => point.top === target);
+    // The document end always guards against attraction to Contacts' top,
+    // even when Safari temporarily reports no toolbar overlap. Do not add
+    // bottom correction in the classic, unobscured viewport.
+    if (documentScroll && destination?.alignment === 'bottom' && !hasBottomOverlay()) return;
     const radius = destination?.alignment === 'bottom' ? 48 : topRadius;
     if (target !== undefined && destination && Math.abs(target - position()) <= radius) {
       scrollTo(target);
     }
+  }
+  function hasBottomOverlay() {
+    return !!(documentScroll && viewport && Math.abs(viewport.scale - 1) < .01
+      && document.documentElement.clientHeight - viewport.offsetTop - viewport.height > 1);
   }
   function readEdges() {
     const style = getComputedStyle(scroller);
@@ -146,15 +154,13 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     const bottomPadding = parseFloat(style.scrollPaddingBottom) || 0;
     const height = scroller.clientHeight;
     const max = scroller.scrollHeight - height;
-    // Only the actually obscured document viewport opts into this exception.
-    // The final Contacts edge remains stable instead of competing with its top.
-    const obscuredBottom = documentScroll && viewport && Math.abs(viewport.scale - 1) < .01
-      && document.documentElement.clientHeight - viewport.offsetTop - viewport.height > 1;
+    // Keep this boundary present through toolbar resize/scroll transitions.
+    // Its presence prevents the nearby upper edge from capturing the bottom.
     const contactsAtEnd = pages.lastElementChild?.id === 'contacts';
     return getSnapEdges([...pages.children].map(node => {
       const section = node as HTMLElement;
       return { id: section.id, top: section.offsetTop, height: section.offsetHeight };
-    }), height, max, topPadding, bottomPadding, !documentScroll, !!obscuredBottom && contactsAtEnd);
+    }), height, max, topPadding, bottomPadding, !documentScroll, documentScroll && contactsAtEnd);
   }
   function schedule() {
     window.clearTimeout(timer);
