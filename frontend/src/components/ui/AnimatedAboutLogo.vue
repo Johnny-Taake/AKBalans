@@ -13,6 +13,20 @@ let observer: IntersectionObserver | undefined;
 let visible = false;
 let prepared: Blob | undefined;
 let preparing = false;
+let revealFrame = 0;
+
+function revealPlayback() {
+  if (request.signal.aborted || revealFrame || ready.value) return;
+  // Keep the SVG image in the render tree while its first frame is prepared.
+  // A load event alone can precede painting, especially on mobile WebKit.
+  revealFrame = requestAnimationFrame(() => {
+    revealFrame = requestAnimationFrame(() => {
+      revealFrame = 0;
+      if (!request.signal.aborted) ready.value = true;
+    });
+  });
+}
+
 const request = new AbortController();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -52,6 +66,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   request.abort();observer?.disconnect();
+  cancelAnimationFrame(revealFrame);
   window.removeEventListener('site-ready', startWhenVisible);
   document.removeEventListener('visibilitychange', startWhenVisible);
   motion.removeEventListener('change', motionChanged);
@@ -84,15 +99,21 @@ onBeforeUnmount(() => {
     <!-- Preserve the original triangle. Replace the entire recess with the
          clean stationary plate so no baked shadow or repair seam remains. -->
     <image :href="logo" width="1600" height="1600" :clip-path="`url(#${clipId}-outline)`" />
-    <g v-show="ready" class="animated-about-logo__layers" :clip-path="`url(#${clipId})`">
+    <g class="animated-about-logo__layers" :class="{ 'is-ready': ready }" :clip-path="`url(#${clipId})`">
       <image :href="recessPlate" width="1600" height="1600" :filter="`url(#${clipId}-tone)`" />
-      <image v-if="playback" :href="playback" x="326" y="525" width="948" height="910" @load="ready = true" />
+      <image v-if="playback" :href="playback" x="326" y="525" width="948" height="910" @load="revealPlayback" />
     </g>
   </svg>
 </template>
 
 <style scoped>
 .animated-about-logo { display: block; }
+/* Keep the static logo underneath throughout the first-frame handoff. */
+.animated-about-logo__layers {
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+}
+.animated-about-logo__layers.is-ready { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   .animated-about-logo__layers { display: none; }
 }
