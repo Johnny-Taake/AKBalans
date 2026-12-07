@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only connectivity check before restoring deploy-server-build.yml.bak.
+# Read-only connectivity check before selecting the server-build workflow.
 # Run on the VPS: bash /opt/ak_b_web/.github/scripts/check-server-build-network.sh
 set -uo pipefail
 rounds=${1:-3}
@@ -38,13 +38,15 @@ for ((round=1; round<=rounds; round++)); do
   if ((round < rounds)); then sleep 2; fi
  done
 if ((failed)); then
-  printf '\nNOT READY: %s failed checks. Keep the runner-build workflow.\n' "$failed"
+  printf '\nNOT READY: %s failed checks. Keep DEPLOY_MODE=runner.\n' "$failed"
   exit 1
 fi
 printf '\nBasic connectivity passed all %s rounds.\n' "$rounds"
 printf 'Image layer downloads and a full build are not tested. Before switching, run on the VPS:\n'
 printf '  cd /opt/ak_b_web && docker compose build frontend backend\n'
 printf 'This builds images but does not restart containers. Allow enough free disk space.\n'
-printf '\nAfter a successful build, restore the original workflow in your development checkout:\n'
-printf '  cp .github/workflows/deploy-server-build.yml.bak .github/workflows/deploy.yml\n'
-printf 'Then review, commit and push the restored workflow. This script changes no configuration.\n'
+printf '\nAfter a successful build, select the automatic workflow from your development machine:\n'
+printf '  gh variable set DEPLOY_MODE --body server --repo Johnny-Taake/AKBalans\n'
+printf 'To make runner builds primary again:\n'
+printf '  gh variable set DEPLOY_MODE --body runner --repo Johnny-Taake/AKBalans\n'
+printf 'Both workflows also support manual Run workflow. This script changes no configuration.\n'

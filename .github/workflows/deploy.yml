@@ -1,16 +1,16 @@
-name: Deploy to server
+name: Deploy — build on GitHub
 
 on:
   push:
     branches: ["master"]
   workflow_dispatch:
 
-concurrency:
-  group: production-deploy
-  cancel-in-progress: false
-
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'workflow_dispatch' || vars.DEPLOY_MODE != 'server')
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 65
     env:

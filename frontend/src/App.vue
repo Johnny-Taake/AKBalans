@@ -101,16 +101,17 @@ async function loadSection(id: string): Promise<void> {
   pending.set(id, task);
   try { await task; } finally { pending.delete(id); }
 }
-async function loadNeighborhood(id: string) {
+async function prepareNavigation(id: string): Promise<ScrollBehavior | void> {
   await loadSection(id);
-  // A smooth menu jump crosses sections that may still be placeholders after
-  // a deep link. Mount them before starting: otherwise their height changes
-  // trigger scroll compensation and cancel the browser's smooth animation.
+  await nextTick();
+  // Only the requested section is required. Waiting for every crossed section
+  // makes one stalled background download block even a jump back to Home.
+  // Jump directly across placeholders: their later layout changes would cancel
+  // a smooth animation. Once sections are mounted, keep the usual smooth scroll.
   const targetIndex = sections.indexOf(id);
   const currentIndex = sections.indexOf(currentSection()?.id || initialId);
-  const end = Math.min(sections.length, Math.max(targetIndex, currentIndex) + 3);
-  await Promise.all(sections.slice(0, end).map(section => loadSection(section)));
-  await nextTick();
+  const end = Math.max(targetIndex, currentIndex) + 1;
+  if (sections.slice(0, end).some(section => !loaded[section])) return 'instant';
 }
 async function preloadNeighbors(id: string) {
   const index = sections.indexOf(id);
@@ -152,7 +153,7 @@ function observeUpcomingSections() {
 function resizePreloadArea() {
   if (!preloadResizeFrame) preloadResizeFrame = requestAnimationFrame(observeUpcomingSections);
 }
-setSectionPreparation(loadNeighborhood);
+setSectionPreparation(prepareNavigation);
 function placeholderStyle(id: string) {
   if (loaded[id]) return undefined;
   const height = saved?.heights[id];

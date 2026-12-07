@@ -14,6 +14,8 @@ logs/email_sent.log
 
 **Live website:** [https://akbalans.ru](https://akbalans.ru)
 
+**Deployment:** [Режимы деплоя, переключение и восстановление](docs/DEPLOYMENT.md)
+
 This is a **commercial project**.
 The source code is published in this repository **with the client’s permission** and is intended **for portfolio and review purposes only**.
 
