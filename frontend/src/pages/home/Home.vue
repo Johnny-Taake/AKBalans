@@ -1,6 +1,7 @@
 <template>
   <section
     class="homepage relative min-h-[100svh] w-full overflow-hidden text-white"
+    :class="{ 'homepage--expanded-safari': expandedSafariHome }"
     aria-label="Home"
   >
     <RecordedTop />
@@ -51,6 +52,8 @@ import RecordedTop from "@/components/ui/RecordedTop.vue";
 import FirstPageHeader from "@/components/layout/FirstPageHeader.vue";
 import ContactCta from "@/components/ui/ContactCta.vue";
 import { usesDocumentScroll } from "@/utils/pageScroll";
+import { usesExpandedSafariHome } from "@/utils/homeLayout";
+const expandedSafariHome = usesExpandedSafariHome(navigator.userAgent, usesDocumentScroll);
 const tags = ["Бухгалтерия", "Налоги", "Кадры", "Документы"];
 const baseUrl = import.meta.env.VITE_APP_API_BASE_URL;
 
@@ -79,6 +82,21 @@ section[aria-label="Home"] {
 /* Preserve the previous foreground layout while the backdrop fills Home. */
 :global(html.safari-document-scroll .homepage > .home-container) {
   min-height: 100svh;
+}
+
+/* Only the narrow iPhone layout in Safari 26+ uses the expanded backdrop for
+   foreground positions too. Keep old Safari, standalone apps, wider layouts
+   and every other browser on their existing small-viewport composition. */
+@media (max-width: 767px) {
+  .homepage.homepage--expanded-safari {
+    --home-top: 31lvh;
+    --home-bottom: calc(clamp(20px, 5.5lvh, 48px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  :global(html.safari-document-scroll .homepage.homepage--expanded-safari > .home-container) {
+    min-height: 100lvh;
+    grid-template-rows: 32lvh 1fr auto;
+  }
 }
 
 /* Anchor to the full Home backdrop (100lvh), including the area behind
