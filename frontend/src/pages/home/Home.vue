@@ -12,7 +12,7 @@
 
     <FirstPageHeader />
     <div
-      class="home-container relative z-10 mx-auto w-full max-w-[min(92vw,1200px)] xl:max-w-[1280px] 2xl:max-w-[1400px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 min-h-[inherit] grid grid-rows-[auto,1fr,auto] gap-0"
+      class="home-container relative z-10 mx-auto w-full min-h-[inherit] grid grid-rows-[auto,1fr,auto] gap-0"
       :style="{
         paddingTop: 'calc(var(--home-top) + env(safe-area-inset-top, 0px))',
         paddingBottom: 'var(--home-bottom)',
@@ -23,7 +23,7 @@
           class="max-w-[95%] sm:max-w-[600px] md:max-w-[700px] text-center lg:text-right font-serif text-[clamp(22px,6.4vw,28px)] leading-tight sm:text-3xl md:text-4xl lg:text-5xl mt-40 lg:mt-20 mb-44 lg:mb-48"
         >
           <span class="block">ПОРЯДОК В ЦИФРАХ,</span>
-          <span class="block">РАВНОВЕСИЕ В БИЗНЕСЕ</span>
+          <span class="block home-business-phrase">РАВНОВЕСИЕ В БИЗНЕСЕ</span>
         </h1>
         <div class="button__cta">
           <ContactCta
@@ -101,6 +101,10 @@ h1 {
   font-weight: 100;
 }
 
+.home-business-phrase {
+  white-space: nowrap;
+}
+
 .home-directions {
   display: flex;
   flex-wrap: nowrap;
@@ -161,7 +165,12 @@ h1 {
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
+  .home-intro h1 {
+    position: relative;
+    top: -clamp(16px, 3svh, 28px);
+  }
+
   section[aria-label="Home"] {
     --home-top: clamp(80px, 14vh, 140px);
     --home-bottom: clamp(8px, 3.5vh, 28px);

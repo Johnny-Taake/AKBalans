@@ -157,8 +157,13 @@ onUnmounted(() => {
   }
 
   .contacts__map {
-    padding-top: 2rem;
+    padding-top: 0;
   }
+
+  .contacts__content { padding-bottom: 0; }
+
+  /* The grid's 24px gap alone separates the final phone from the map. */
+  .contacts__details > .contacts__row:last-child { padding-bottom: 0; }
 }
 
 .contacts__title {

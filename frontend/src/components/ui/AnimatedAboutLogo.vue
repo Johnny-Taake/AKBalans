@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, useId } from 'vue';
+import { prepareSectionAssets } from '@/utils/sectionAssets';
 import { getPageObserverRoot } from '@/utils/pageScroll';
 import logo from '@/assets/images/logo_texture.webp';
 import recessPlate from '@/assets/images/logo-recess-plate.webp';
@@ -28,6 +29,9 @@ async function prepare() {
   if (preparing || motion.matches) return;
   preparing = true;
   try {
+    // Finish the visible static artwork before the much larger recording.
+    await prepareSectionAssets('about');
+    if (request.signal.aborted) return;
     const response = await fetch(recording, { signal: request.signal, priority: 'low' });
     if (!response.ok) throw new Error('Logo recording unavailable');
     prepared = await response.blob();

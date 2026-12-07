@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
       <div
         ref="navContainerRef"
         :class="[
-          'header-row home-container mx-auto w-full max-w-[min(92vw,1200px)] xl:max-w-[1280px] 2xl:max-w-[1400px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12',
+          'header-row home-container mx-auto w-full',
           'flex items-center justify-between gap-6',
           'transition-[background-color,backdrop-filter,box-shadow] duration-300',
           showSolid

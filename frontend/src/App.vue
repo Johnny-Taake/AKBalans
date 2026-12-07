@@ -8,6 +8,8 @@ import FloatingBurger from "@/components/nav/FloatingBurger.vue";
 import { getPageScroller, getPageObserverRoot, getPagePreloadMargin, usesDocumentScroll } from "@/utils/pageScroll";
 import { installSectionSnap } from "@/utils/sectionSnap";
 
+import { prepareSectionAssets } from "@/utils/sectionAssets";
+
 const pages = ref<HTMLElement | null>(null);
 const scrollStorageKey = `ak-balans:scroll:${location.pathname}${location.search}`;
 
@@ -62,6 +64,8 @@ async function loadSection(id: string): Promise<void> {
   if (loaded[id] || !loaders[id] || disposed) return;
   if (pending.has(id)) return pending.get(id)!;
   const task = (async () => {
+    // Start static image requests alongside the module, not after its mount.
+    void prepareSectionAssets(id);
     const module = await loaders[id]!();
     if (disposed) return;
     const anchor = currentSection();
@@ -245,6 +249,12 @@ onMounted(async () => {
     // The first screen's assets are ready. Use the loader's remaining display
     // time to mount neighbours and start their CSS backgrounds/images early.
     void preloadNeighbors(initialId);
+    // Warm the next visual sections without mounting maps or starting scenes.
+    if (!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+      void prepareSectionAssets("advantages").then(() => {
+        if (!disposed) void prepareSectionAssets("hero");
+      });
+    }
   } catch (error) {
     console.warn('Initial section unavailable', error);
   } finally {

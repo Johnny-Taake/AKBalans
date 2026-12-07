@@ -41,11 +41,9 @@ body {
   padding-inline: var(--pad-x);
 }
 
-@media (min-width: 1051px) {
-  .home-container {
-    max-width: var(--page-max);
-    padding-inline: var(--pad-x);
-  }
+.home-container {
+  max-width: var(--page-max);
+  padding-inline: var(--pad-x);
 }
 
 .section {
