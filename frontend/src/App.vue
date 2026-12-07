@@ -16,6 +16,7 @@ const scrollStorageKey = `ak-balans:scroll:${location.pathname}${location.search
 let booting = true;
 let disposed = false;
 let observer: IntersectionObserver | undefined;
+let contactsObserver: IntersectionObserver | undefined;
 let preloadResizeFrame = 0;
 let disposeSectionSnap: (() => void) | undefined;
 const loaded = shallowReactive<Record<string, Component>>({});
@@ -109,6 +110,7 @@ function observeUpcomingSections() {
   preloadResizeFrame = 0;
   if (disposed || booting || !pages.value) return;
   observer?.disconnect();
+  contactsObserver?.disconnect();
   observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (entry.isIntersecting) {
@@ -119,6 +121,20 @@ function observeUpcomingSections() {
   pages.value.querySelectorAll(':scope > section').forEach(el => {
     if (!loaded[el.id]) observer!.observe(el);
   });
+  // Maps need both the API and tile requests. Mount Contacts earlier, with
+  // its real dimensions, so the map can render before entering the viewport.
+  const contacts = pages.value.querySelector<HTMLElement>('#contacts');
+  if (contacts && !loaded.contacts) {
+    const height = usesDocumentScroll ? window.innerHeight : (getPageScroller()?.clientHeight || window.innerHeight);
+    const ahead = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ? 2 : 4;
+    contactsObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        void loadSection('contacts').then(() => contactsObserver?.disconnect()).catch(console.warn);
+      }
+    }, { root: getPageObserverRoot(), rootMargin: `${height}px 0px ${height * ahead}px 0px` });
+    contactsObserver.observe(contacts);
+  }
+
 }
 function resizePreloadArea() {
   if (!preloadResizeFrame) preloadResizeFrame = requestAnimationFrame(observeUpcomingSections);
@@ -276,6 +292,7 @@ onUnmounted(() => {
   }
   disposed = true;
   observer?.disconnect();
+  contactsObserver?.disconnect();
   cancelAnimationFrame(preloadResizeFrame);
   window.removeEventListener('resize', resizePreloadArea);
   disposeSectionSnap?.();
