@@ -17,7 +17,7 @@ export function nearestSnapEdge(edges: number[], position: number, radius = 48):
 }
 
 export function getSnapEdges(sections: { id: string; top: number; height: number }[],
-  viewportHeight: number, maxScroll: number, topPadding = 0, bottomPadding = 0, includeBottom = true) {
+  viewportHeight: number, maxScroll: number, topPadding = 0, bottomPadding = 0, includeBottom = true, includeDocumentEnd = false) {
   const clamp = (value: number) => Math.max(0, Math.min(maxScroll, value));
   const points = sections.flatMap(section => [
     { key: `${section.id}:start`, top: section.top },
@@ -27,6 +27,10 @@ export function getSnapEdges(sections: { id: string; top: number; height: number
       ? [{ key: `${boundary.key}@top`, top: clamp(boundary.top - topPadding), alignment: 'top' }] : []),
     ...(includeBottom ? [{ key: `${boundary.key}@bottom`, top: clamp(boundary.top - viewportHeight + bottomPadding), alignment: 'bottom' }] : []),
   ])).sort((a, b) => a.top - b.top);
+  if (includeDocumentEnd) {
+    points.push({ key: 'document:end@bottom', top: maxScroll, alignment: 'bottom' });
+    points.sort((a, b) => a.top - b.top);
+  }
   // Adjacent sections share a boundary; clamping and rounding can also produce
   // identical positions. A shared position is always one target/animation.
   return points.reduce<typeof points>((result, point) => {
@@ -142,10 +146,15 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     const bottomPadding = parseFloat(style.scrollPaddingBottom) || 0;
     const height = scroller.clientHeight;
     const max = scroller.scrollHeight - height;
+    // Only the actually obscured document viewport opts into this exception.
+    // The final Contacts edge remains stable instead of competing with its top.
+    const obscuredBottom = documentScroll && viewport && Math.abs(viewport.scale - 1) < .01
+      && document.documentElement.clientHeight - viewport.offsetTop - viewport.height > 1;
+    const contactsAtEnd = pages.lastElementChild?.id === 'contacts';
     return getSnapEdges([...pages.children].map(node => {
       const section = node as HTMLElement;
       return { id: section.id, top: section.offsetTop, height: section.offsetHeight };
-    }), height, max, topPadding, bottomPadding, !documentScroll);
+    }), height, max, topPadding, bottomPadding, !documentScroll, !!obscuredBottom && contactsAtEnd);
   }
   function schedule() {
     window.clearTimeout(timer);

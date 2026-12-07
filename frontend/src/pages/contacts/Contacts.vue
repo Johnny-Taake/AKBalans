@@ -148,8 +148,11 @@ onUnmounted(() => {
 }
 
 @media (max-width: 800px) {
+  .contacts-section {
+    --contacts-mobile-gap: var(--section-footer-space);
+  }
+
   .contacts {
-    --contacts-mobile-gap: 24px;
     grid-template-columns: 1fr;
     gap: var(--contacts-mobile-gap);
     grid-template-areas:
@@ -165,10 +168,15 @@ onUnmounted(() => {
 
   .contacts__details {
     display: grid;
-    gap: var(--contacts-mobile-gap);
+    /* Two text edges include extra line-box leading; compensate visually. */
+    gap: calc(var(--contacts-mobile-gap) - var(--text-md) * .5);
   }
 
-  /* One shared gap between contact groups and before the map. */
+  .contacts__details .contacts__label {
+    line-height: calc(var(--text-md) * 1.5);
+  }
+
+  /* Match the map-to-tagline spacing; remove the old row padding. */
   .contacts__details > .contacts__row { padding-block: 0; }
 }
 

@@ -74,3 +74,15 @@ test('the upper layer clears before the measured logo clearance is exhausted', (
     assert.equal(homeChromeOpacity(0, clearance).top, 1);
   }
 });
+
+
+test('overlaid Safari toolbar permits only the final document bottom in addition to top edges', () => {
+  const sections = [{ id: 'home', top: 0, height: 800 }, { id: 'contacts', top: 800, height: 840 }];
+  const normal = getSnapEdges(sections, 800, 840, 0, 0, false);
+  const overlay = getSnapEdges(sections, 800, 840, 0, 0, false, true);
+  assert(!normal.some(p => p.alignment === 'bottom'));
+  assert.deepEqual(overlay.filter(p => p.alignment === 'bottom').map(p => p.top), [840]);
+  assert.equal(nearestSnapEdge(overlay.map(p => p.top), 840, 96), undefined);
+  assert.equal(nearestSnapEdge(overlay.map(p => p.top), 834, 96), 840);
+  assert.equal(nearestSnapEdge(overlay.map(p => p.top), 820, 96), undefined);
+});
