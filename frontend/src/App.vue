@@ -67,8 +67,8 @@ function saveScrollPosition() {
   catch { /* Storage is optional. */ }
 }
 async function loadSection(id: string): Promise<void> {
-  if (loaded[id] || !loaders[id] || disposed) return;
   if (pending.has(id)) return pending.get(id)!;
+  if (loaded[id] || !loaders[id] || disposed) return;
   const task = (async () => {
     // Start static image requests alongside the module, not after its mount.
     void prepareSectionAssets(id);
@@ -102,7 +102,14 @@ async function loadSection(id: string): Promise<void> {
 }
 async function loadNeighborhood(id: string) {
   await loadSection(id);
-  await preloadNeighbors(id);
+  // A smooth menu jump crosses sections that may still be placeholders after
+  // a deep link. Mount them before starting: otherwise their height changes
+  // trigger scroll compensation and cancel the browser's smooth animation.
+  const targetIndex = sections.indexOf(id);
+  const currentIndex = sections.indexOf(currentSection()?.id || initialId);
+  const end = Math.min(sections.length, Math.max(targetIndex, currentIndex) + 3);
+  await Promise.all(sections.slice(0, end).map(section => loadSection(section)));
+  await nextTick();
 }
 async function preloadNeighbors(id: string) {
   const index = sections.indexOf(id);
