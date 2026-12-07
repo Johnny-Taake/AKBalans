@@ -20,7 +20,7 @@
     >
       <div class="home-intro flex flex-col gap-4 items-center lg:items-end">
         <h1
-          class="max-w-[95%] sm:max-w-[600px] md:max-w-[700px] text-center lg:text-right font-serif text-[clamp(22px,6.4vw,28px)] leading-tight sm:text-3xl md:text-4xl lg:text-5xl mt-40 lg:mt-20 mb-44 lg:mb-48"
+          class="max-w-[95%] sm:max-w-[600px] md:max-w-[700px] text-center lg:text-right font-serif leading-tight mt-40 lg:mt-20 mb-44 lg:mb-48"
         >
           <span class="block">ПОРЯДОК В ЦИФРАХ,</span>
           <span class="block home-business-phrase">РАВНОВЕСИЕ В БИЗНЕСЕ</span>
@@ -35,7 +35,7 @@
         </div>
       </div>
       <div class="home-spacer" aria-hidden="true"></div>
-      <div class="pb-3 home-bottom" aria-label="Service categories">
+      <div class="home-bottom" aria-label="Service categories">
         <div
           class="home-directions"
         >
@@ -58,8 +58,9 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL;
 
 <style scoped>
 section[aria-label="Home"] {
-  --home-top: clamp(112px, 18vh, 220px);
-  --home-bottom: clamp(20px, 6vh, 56px);
+  --home-top: 31svh;
+  /* Match the vertical composition without lifting labels on wider screens. */
+  --home-bottom: calc(clamp(20px, 5.5svh, 48px) + env(safe-area-inset-bottom, 0px));
   min-height: 100svh;
   position: relative;
 }
@@ -99,6 +100,15 @@ section[aria-label="Home"] {
 
 h1 {
   font-weight: 100;
+  font-size: clamp(20px, calc(10px + 3.7vw), 48px);
+}
+
+/* Use continuous sizes across the CTA's 420px and heading's tablet
+   breakpoints, including padding so the button does not jump either. */
+.button__cta :deep(.contact-cta > .open-cta) {
+  font-size: clamp(14px, calc(11.273px + 0.8523vw), 22px);
+  padding-block: clamp(11px, calc(8px + 0.9375vw), 20px);
+  padding-inline: clamp(16px, calc(5px + 3.4375vw), 40px);
 }
 
 .home-business-phrase {
@@ -116,70 +126,56 @@ h1 {
 }
 
 .home-bottom .tag {
-  font-size: min(var(--text-sm), 3.2vw);
+  font-size: clamp(var(--text-xs), calc(12px + 0.625vw), 20px);
   white-space: nowrap;
   flex-shrink: 0;
   font-weight: 300;
 }
 
-@media (max-width: 1023px) and (max-height: 700px) {
-  .button__cta {
-    margin-top: -6rem;
-    padding-bottom: 4rem;
-  }
+/* Keep the same vertical anchors when zoom crosses the layout breakpoint.
+   Only horizontal alignment changes between centered and desktop layouts. */
+.home-container {
+  grid-template-rows: 32svh 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-/* Anchor desktop content to the screen rather than zoom-dependent text margins. */
+.home-intro {
+  display: contents;
+}
+
+.home-intro h1 {
+  grid-row: 1;
+  margin: 0;
+  justify-self: center;
+  align-self: start;
+}
+
+.button__cta {
+  grid-row: 2;
+  justify-self: center;
+  align-self: start;
+  margin: 0;
+  padding: 0;
+}
+
+.home-spacer {
+  display: none;
+}
+
+.home-bottom {
+  grid-row: 3;
+}
+
 @media (min-width: 1024px) {
-  .home-container {
-    padding-top: calc(31svh + env(safe-area-inset-top, 0px)) !important;
-    grid-template-rows: 32svh 1fr auto;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .home-intro {
-    display: contents;
-  }
-
-  .home-intro h1 {
-    grid-row: 1;
-    margin: 0;
-    justify-self: end;
-    align-self: start;
-  }
-
+  .home-intro h1,
   .button__cta {
-    grid-row: 2;
     justify-self: end;
-    align-self: start;
-    margin: 0;
-    padding: 0;
-  }
-
-  .home-spacer {
-    display: none;
-  }
-
-  .home-bottom {
-    grid-row: 3;
   }
 }
 
 @media (max-width: 1023px) {
-  .home-intro h1 {
-    position: relative;
-    top: -clamp(16px, 3svh, 28px);
-  }
-
-  section[aria-label="Home"] {
-    --home-top: clamp(80px, 14vh, 140px);
-    --home-bottom: clamp(8px, 3.5vh, 28px);
-  }
-
-  video,
-  [class*="bg-cover"] {
-    object-position: 10.5% center !important;
-    background-position-x: 10.5% !important;
+  :deep(.recorded-top__frame) {
+    top: calc(50% - 2svh);
   }
 }
 </style>
