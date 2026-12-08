@@ -165,7 +165,8 @@ setSectionPreparation(prepareNavigation);
 function placeholderStyle(id: string) {
   if (loaded[id]) return undefined;
   const height = saved?.heights[id];
-  return { minHeight: typeof height === 'number' && height > 0 ? `${height}px` : '100svh' };
+  const minimum = 'var(--screen-min-height, 100svh)';
+  return { minHeight: typeof height === 'number' && height > 0 ? `max(${height}px, ${minimum})` : minimum };
 }
 async function waitForVisibleContent(element: HTMLElement) {
   const assets: Promise<unknown>[] = [];
@@ -369,7 +370,14 @@ body {
 
 .screen {
   position: relative;
-  min-height: 100svh;
+  min-height: var(--screen-min-height, 100svh);
+}
+
+/* Reserve Safari's expanded Home/Hero before their lazy modules and CSS load.
+   The placeholders and mounted sections must occupy the same viewport height. */
+html.safari-document-scroll #home.screen,
+html.safari-document-scroll #hero.screen {
+  --screen-min-height: 100lvh;
 }
 
 /* Safari's browser chrome follows document scrolling, not a nested scroller.
