@@ -25,7 +25,6 @@ function update() {
   // Spatial easing follows the gesture directly; a timed transition would
   // leave the white layer trailing over the logo during a fast swipe.
   edge.style.transition = 'none';
-  edge.style.setProperty('--edge-feather-height', `${Math.min(72, Math.max(0, logoClearance - y))}px`);
   // The loader keeps its original appearance; this layer belongs only to Home.
   edge.style.opacity = String(opacity);
   edge.classList.toggle('is-clear', opacity === 0);

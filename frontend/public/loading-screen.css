@@ -26,20 +26,6 @@ html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome.is-clear
   visibility: hidden;
   transition: opacity 160ms ease-out, visibility 0s 160ms;
 }
-#safari-home-chrome::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: var(--edge-feather-height, 72px);
-  background: linear-gradient(to bottom,
-    var(--safari-edge-color),
-    color-mix(in srgb, var(--safari-edge-color) 62%, transparent) 20%,
-    color-mix(in srgb, var(--safari-edge-color) 25%, transparent) 45%,
-    color-mix(in srgb, var(--safari-edge-color) 6%, transparent) 72%,
-    transparent);
-}
 @media (prefers-reduced-motion: reduce) {
   html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome,
   html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome.is-clear { transition: none; }
