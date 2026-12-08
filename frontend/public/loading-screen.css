@@ -3,33 +3,6 @@
 :root {
   --intro-background: #191b1c;
 }
-/* The Home edge starts only after the original loader has been removed. */
-html.safari-document-scroll {
-  --safari-edge-color: var(--white, #ffffff);
-}
-html.safari-document-scroll:not(:has(#site-loader)) { color-scheme: light; }
-#safari-home-chrome { display: none; }
-html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome {
-  display: block;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: max(6px, env(safe-area-inset-top, 0px));
-  background: var(--safari-edge-color);
-  pointer-events: none;
-  /* Above Home's header (100), below navigation (900) and modal backdrops (1000). */
-  z-index: 899;
-  transition: opacity 160ms ease-out, visibility 0s;
-}
-html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome.is-clear {
-  visibility: hidden;
-  transition: opacity 160ms ease-out, visibility 0s 160ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome,
-  html.safari-document-scroll:not(:has(#site-loader)) #safari-home-chrome.is-clear { transition: none; }
-}
 .site-loader {
   --loader-bg: var(--intro-background);
   --loader-ink: #edeae3;

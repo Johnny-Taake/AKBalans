@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getSnapEdges, nearestSnapEdge } from '../src/utils/sectionSnap.ts';
-import { homeChromeOpacity } from '../src/utils/homeChrome.ts';
 
 const edges = getSnapEdges([
   { id: 'first', top: 0, height: 600 },
@@ -49,32 +48,6 @@ test('Safari does not create alignments against the translucent lower toolbar', 
   assert(points.every(point => point.alignment === 'top'));
   assert.equal(nearestSnapEdge(points.map(point => point.top), 650, 48), undefined);
 });
-
-test('Home chrome is solid at rest, fades continuously, and clears away from Home', () => {
-  for (const y of [-100, 0]) assert.deepEqual(homeChromeOpacity(y), { top: 1, bottom: 0 });
-  assert(homeChromeOpacity(12).top < 1);
-  assert.deepEqual(homeChromeOpacity(56), { top: .5, bottom: 0 });
-  for (const y of [112, 1000]) assert.deepEqual(homeChromeOpacity(y), { top: 0, bottom: 0 });
-  let previous = 1;
-  for (let y = 0; y <= 256; y++) {
-    const { top, bottom } = homeChromeOpacity(y);
-    assert(top <= previous && previous - top < .02, `no jump at ${y}`);
-    assert.equal(bottom, 0);
-    previous = top;
-  }
-  // A return traverses the same curve, with no direction-based snap to solid.
-  assert(homeChromeOpacity(90).top < homeChromeOpacity(80).top);
-  assert(homeChromeOpacity(90).top > 0);
-});
-
-test('the upper layer clears before the measured logo clearance is exhausted', () => {
-  for (const clearance of [1, 16, 28, 48, 112]) {
-    assert.equal(homeChromeOpacity(clearance, clearance).top, 0);
-    assert.equal(homeChromeOpacity(clearance / 2, clearance).top, .5);
-    assert.equal(homeChromeOpacity(0, clearance).top, 1);
-  }
-});
-
 
 test('overlaid Safari toolbar permits only the final document bottom in addition to top edges', () => {
   const sections = [{ id: 'home', top: 0, height: 800 }, { id: 'contacts', top: 800, height: 840 }];

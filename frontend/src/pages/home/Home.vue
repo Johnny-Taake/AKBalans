@@ -14,7 +14,7 @@
     <div
       class="home-container relative z-10 mx-auto w-full min-h-[inherit] grid grid-rows-[auto,1fr,auto] gap-0"
       :style="{
-        paddingTop: 'calc(var(--home-top) + env(safe-area-inset-top, 0px))',
+        paddingTop: 'var(--home-top)',
         paddingBottom: 'var(--home-bottom)',
       }"
     >

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, shallowReactive, markRaw, nextTick, type Component } from "vue";
 import { ABOUT } from "@/assets/data/content";
-import { navigateToSection, setSectionPreparation } from "@/utils/sectionNavigation";
+import { navigateToSection, setSectionPreparation, getSectionNavigationState } from "@/utils/sectionNavigation";
 import GlassNav from "@/components/nav/GlassNav.vue";
-import SafariHomeChrome from "@/components/layout/SafariHomeChrome.vue";
 import FloatingBurger from "@/components/nav/FloatingBurger.vue";
 import { getPageScroller, getPageObserverRoot, getPagePreloadMargin, usesDocumentScroll } from "@/utils/pageScroll";
 import { installSectionSnap } from "@/utils/sectionSnap";
@@ -75,7 +74,11 @@ async function loadSection(id: string): Promise<void> {
     void prepareSectionAssets(id);
     const module = await loaders[id]!();
     if (disposed) return;
-    const anchor = currentSection();
+    const navigation = getSectionNavigationState();
+    // Fixed-body menus report a temporary document position of zero. Never
+    // preserve that position, or an anchor superseded by explicit navigation.
+    const anchor = !navigation.active && !document.body.classList.contains('body-locked')
+      ? currentSection() : undefined;
     const scroller = getPageScroller();
     const offset = anchor && scroller ? scroller.scrollTop - anchor.offsetTop : 0;
     const anchorTop = anchor?.offsetTop ?? 0;
@@ -87,7 +90,10 @@ async function loadSection(id: string): Promise<void> {
     await nextTick();
     if (restoreNativeAnchor) nativeAnchorRestorePending = false;
     // Keep the viewed section still when a placeholder above it gains content.
-    if (!booting && anchor && scroller && (!usesDocumentScroll || restoreNativeAnchor)
+    if (!booting && anchor && scroller
+      && !getSectionNavigationState().active
+      && navigation.request === getSectionNavigationState().request
+      && (!usesDocumentScroll || restoreNativeAnchor)
       && !(usesDocumentScroll && document.body.classList.contains('body-locked'))) {
       // Safari's native gesture may advance while Vue renders. Compensate only
       // for content moving above the anchor, never restore an older scrollTop.
@@ -319,7 +325,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <SafariHomeChrome v-if="usesDocumentScroll" />
   <GlassNav />
   <FloatingBurger class="floating-burger" />
   <main ref="pages" class="pages" @scroll.passive="onDocumentScroll">
