@@ -10,6 +10,7 @@ import { resolveEntryRoute, sectionIds } from "@/utils/entryRoute";
 
 import { prepareSectionAssets } from "@/utils/sectionAssets";
 import { withTimeout } from "@/utils/loading";
+import { installEntryAnchor } from "@/utils/entryAnchor";
 
 const pages = ref<HTMLElement | null>(null);
 const entryRoute = resolveEntryRoute(location.pathname, location.hash);
@@ -22,6 +23,7 @@ let observer: IntersectionObserver | undefined;
 let contactsObserver: IntersectionObserver | undefined;
 let preloadResizeFrame = 0;
 let disposeSectionSnap: (() => void) | undefined;
+let disposeEntryAnchor: (() => void) | undefined;
 const loaded = shallowReactive<Record<string, Component>>({});
 const pending = new Map<string, Promise<void>>();
 let nativeAnchorRestorePending = false;
@@ -275,6 +277,11 @@ onMounted(async () => {
     await loadSection(initialId);
     await nextTick();
     const element = document.getElementById(initialId)!;
+    if (usesDocumentScroll && entryRoute && pages.value) {
+      const request = getSectionNavigationState().request;
+      disposeEntryAnchor = installEntryAnchor(pages.value, element,
+        () => getSectionNavigationState().request === request);
+    }
     getPageScroller()?.scrollTo({ top: element.offsetTop + (saved?.offset || 0), behavior: 'instant' });
     await waitForVisibleContent(element);
     // Asset/font loading can change section geometry during the first render.
@@ -319,6 +326,7 @@ onUnmounted(() => {
   cancelAnimationFrame(preloadResizeFrame);
   window.removeEventListener('resize', resizePreloadArea);
   disposeSectionSnap?.();
+  disposeEntryAnchor?.();
   window.removeEventListener("keydown", handleKeyDown);
   window.removeEventListener("pagehide", saveScrollPosition);
 });
