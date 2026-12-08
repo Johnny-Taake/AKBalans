@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
         handler(_options, bundle) {
           const index = bundle['index.html']
           if (!index || index.type !== 'asset') throw new Error('Missing index.html for section SEO')
-          for (const route of [...sectionIds, 'consultation']) {
+          for (const route of [...sectionIds, 'consultation', 'contact']) {
             this.emitFile({ type: 'asset', fileName: `${route}/index.html`,
               source: renderSeo(String(index.source), `/${route}`) })
           }

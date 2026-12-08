@@ -34,6 +34,7 @@ export const seoPages = {
 
 export function getPageSeo(pathname: string) {
   const name = pathname.replace(/\/index\.html$/, '').replace(/^\/+|\/+$/g, '') || 'home';
+  if (name === 'contact') return seoPages.contacts;
   if (Object.prototype.hasOwnProperty.call(seoPages, name)) return seoPages[name as keyof typeof seoPages];
   // Secondary entry points remain aliases of the main landing page.
   return seoPages.home;

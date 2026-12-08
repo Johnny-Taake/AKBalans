@@ -26,11 +26,19 @@ test('production server accepts every entry route and rejects unknown paths', ()
   const nginx = readFileSync(new URL('../nginx.conf', import.meta.url), 'utf8');
   const pattern = nginx.match(/location ~ (\S+) \{/)[1];
   const allowed = new RegExp(pattern);
-  for (const name of [...sectionIds, 'consultation']) {
+  for (const name of [...sectionIds, 'consultation', 'contact']) {
     assert(allowed.test(`/${name}`));
     assert(allowed.test(`/${name}/`));
   }
   assert(!allowed.test('/missing'));
   assert(!allowed.test('/about/anything'));
   assert(nginx.includes('try_files $uri $uri/ =404;'));
+});
+
+test('legacy contact URLs open the contacts section', () => {
+  for (const path of ['/contact', '/contact/', '/contact/index.html']) {
+    assert.deepEqual(resolveEntryRoute(path), { section: 'contacts', consultation: false });
+  }
+  assert.deepEqual(resolveEntryRoute('/', '#contact'), { section: 'contacts', consultation: false });
+  assert.equal(resolveEntryRoute('/contact/missing'), undefined);
 });

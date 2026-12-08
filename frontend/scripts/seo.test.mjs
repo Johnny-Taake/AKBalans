@@ -40,3 +40,7 @@ test('secondary routes stay canonical aliases and verification file is preserved
   assert(read('robots.txt').includes(`Sitemap: ${siteOrigin}/sitemap.xml`));
   assert.equal(read('yandex_c1052f8de13a6597.html'), readFileSync(new URL('../public/yandex_c1052f8de13a6597.html', import.meta.url), 'utf8'));
 });
+
+test('legacy contact document has the same metadata as contacts', () => {
+  assert.equal(read('contact/index.html'), read('contacts/index.html'));
+});
