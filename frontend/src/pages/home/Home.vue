@@ -9,7 +9,6 @@
     <div
       class="home-scene-overlay absolute inset-0 pointer-events-none bg-gradient-to-tr from-black/60 via-black/30 to-transparent z-0"
     ></div>
-    <div v-if="usesDocumentScroll" class="home-browser-shade" aria-hidden="true"></div>
 
     <FirstPageHeader />
     <div
@@ -99,22 +98,6 @@ section[aria-label="Home"] {
   }
 }
 
-/* Anchor to the full Home backdrop (100lvh), including the area behind
-   Safari's lower toolbar. A broad, faint gradient scrolls with the scene. */
-.home-browser-shade {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: calc(clamp(160px, 24lvh, 260px) + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(to bottom,
-    transparent,
-    color-mix(in srgb, var(--safari-edge-color) 2%, transparent) 25%,
-    color-mix(in srgb, var(--safari-edge-color) 7%, transparent) 55%,
-    color-mix(in srgb, var(--safari-edge-color) 13%, transparent) 80%,
-    color-mix(in srgb, var(--safari-edge-color) 16%, transparent));
-  pointer-events: none;
-}
 
 h1 {
   font-weight: 100;

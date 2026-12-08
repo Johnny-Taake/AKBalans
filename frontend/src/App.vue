@@ -102,17 +102,17 @@ async function loadSection(id: string): Promise<void> {
   try { await task; } finally { pending.delete(id); }
 }
 async function prepareNavigation(id: string): Promise<ScrollBehavior | void> {
+  // Capture before awaiting: a module can mount while the menu closes. On
+  // mobile, even sections below the target can resize the document viewport
+  // and interrupt a smooth jump while the initial page is still assembling.
+  const cold = pending.size > 0 || sections.some(section => !loaded[section]);
   await loadSection(id);
   await nextTick();
-  // Only the requested section is required. Waiting for every crossed section
-  // makes one stalled background download block even a jump back to Home.
-  // Jump directly across placeholders: their later layout changes would cancel
-  // a smooth animation. Once sections are mounted, keep the usual smooth scroll.
-  const targetIndex = sections.indexOf(id);
-  const currentIndex = sections.indexOf(currentSection()?.id || initialId);
-  const end = Math.max(targetIndex, currentIndex) + 1;
-  if (sections.slice(0, end).some(section => !loaded[section])) return 'instant';
+  // A populated loaded[] entry does not yet mean its Vue mount has finished.
+  // Never wait for unrelated downloads, but avoid animation until all settle.
+  if (cold || pending.size > 0 || sections.some(section => !loaded[section])) return 'instant';
 }
+
 async function preloadNeighbors(id: string) {
   const index = sections.indexOf(id);
   const neighbors = [sections[index + 1], sections[index + 2], sections[index - 1]];

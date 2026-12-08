@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usesDocumentScroll } from "@/utils/pageScroll";
 import { navigateToSection } from "@/utils/sectionNavigation";
 import { computed, ref, nextTick, watch } from "vue";
 import { useGlassNav } from "@/composables/useGlassNav";
@@ -36,6 +37,11 @@ watch(isOpen, async (v) => {
 async function goTo(hash: string) {
   close();
   await nextTick();
+  // iOS needs a rendered frame after removing fixed-body locking before a
+  // new document scroll can reliably override the restored menu position.
+  if (usesDocumentScroll) await new Promise<void>(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
   await navigateToSection(hash.slice(1));
 }
 </script>
