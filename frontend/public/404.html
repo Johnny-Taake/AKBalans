@@ -144,46 +144,66 @@
       }
       @media (max-width: 640px) {
         .content {
+          --mobile-gap: 28px;
+          --mobile-control-height: 56px;
+          display: grid;
+          gap: var(--mobile-gap);
           max-width: 300px;
           text-align: center;
         }
         .identity {
-          margin: 0 auto 36px;
+          margin: 0;
           width: 100%;
           gap: 16px;
+          font: 400 clamp(28px, 8vw, 32px)/1 Georgia, serif;
+        }
+        .brand {
+          font: inherit;
+          line-height: 1cap;
+          letter-spacing: .08em;
+          white-space: nowrap;
         }
         .error-logo {
-          width: 44px;
+          font: inherit;
+          width: auto;
+          height: .72em;
+          height: 1cap;
         }
         .error-layout {
           grid-template-columns: 1fr;
-          gap: 28px;
+          gap: var(--mobile-gap);
         }
         .error-code {
           font-size: clamp(88px, 25vw, 112px);
+          line-height: .72;
+          line-height: 1cap;
         }
         .message {
+          display: grid;
+          gap: var(--mobile-gap);
           border: 0;
           padding: 0;
         }
         h1 {
           max-width: 100%;
-          margin-inline: auto;
+          margin: 0;
           font-size: clamp(28px, 7.5vw, 34px);
           line-height: 1.18;
         }
         .description {
-          margin: 24px auto 0;
+          margin: 0;
           max-width: 100%;
           text-wrap: balance;
           line-height: 1.65;
         }
-        .description span + span {
-          margin-top: 12px;
+        /* Trim font leading so every gap starts at visible text, not its line box. */
+        .brand, .error-code, h1, .description {
+          text-box: trim-both cap alphabetic;
         }
         .home {
           width: 100%;
-          margin-top: 32px;
+          min-height: var(--mobile-control-height);
+          margin: 0;
         }
       }
       .leaving .content {
