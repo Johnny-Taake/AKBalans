@@ -1,20 +1,24 @@
-/** Keep the section being read through layout zoom; leave pinch panning native. */
+/** Preserve reading position through toolbar resizing and layout zoom. */
 export function installViewportAnchor(pages: HTMLElement, scroller: HTMLElement,
   documentScroll: boolean, cancelSnap: () => void) {
   const events = documentScroll ? window : scroller;
   const viewport = window.visualViewport;
   const position = () => documentScroll ? window.scrollY : scroller.scrollTop;
   let width = window.innerWidth, density = devicePixelRatio, scale = viewport?.scale ?? 1;
-  let anchor: { section: HTMLElement; fraction: number } | undefined;
+  const viewportHeight = () => viewport?.height ?? window.innerHeight;
+  let height = window.innerHeight, visibleHeight = viewportHeight(), scrollHeight = scroller.clientHeight;
+  let anchor: { section: HTMLElement; fraction: number; top: number } | undefined;
   let busy = false, layoutChanged = false, frame = 0, timeout = 0;
   function capture() {
     // A scroll event can arrive after reflow but before resize. Do not replace
     // the pre-zoom anchor with whichever section happens to be there now.
     if (busy || window.innerWidth !== width || devicePixelRatio !== density
+      || window.innerHeight !== height || viewportHeight() !== visibleHeight || scroller.clientHeight !== scrollHeight
       || document.body.classList.contains('body-locked')) return;
     const y = position();
     const section = [...pages.children].reverse().find(node => (node as HTMLElement).offsetTop <= y + 1) as HTMLElement | undefined;
-    if (section) anchor = { section, fraction: Math.max(0, Math.min(1, (y - section.offsetTop) / section.offsetHeight)) };
+    if (section) anchor = { section, top: section.offsetTop,
+      fraction: Math.max(0, Math.min(1, (y - section.offsetTop) / section.offsetHeight)) };
   }
   function restore() {
     frame = 0;
@@ -41,7 +45,26 @@ export function installViewportAnchor(pages: HTMLElement, scroller: HTMLElement,
   function resize() {
     const nextScale = viewport?.scale ?? 1;
     const reflow = window.innerWidth !== width || devicePixelRatio !== density;
-    if (!reflow && Math.abs(nextScale - scale) < .001) return; // toolbar/keyboard
+    const heightChanged = window.innerHeight !== height || viewportHeight() !== visibleHeight || scroller.clientHeight !== scrollHeight;
+    height = window.innerHeight;visibleHeight = viewportHeight();scrollHeight = scroller.clientHeight;
+    if (!reflow && Math.abs(nextScale - scale) < .001) {
+      if (!heightChanged || busy) return;
+      const editing = document.activeElement?.matches('input, textarea, select, [contenteditable="true"]');
+      if (document.body.classList.contains('body-locked') || editing || Math.abs(nextScale - 1) > .01) return;
+      // Browser bars can reflow Home/Hero above the reader. Add only that
+      // layout delta to the CURRENT position, retaining ongoing finger travel.
+      // Do this in the resize turn, before paint, with no smooth-scroll lag.
+      cancelSnap();
+      if (anchor?.section.isConnected) {
+        const delta = anchor.section.offsetTop - anchor.top;
+        if (Math.abs(delta) > 1) {
+          const options: ScrollToOptions = { top: position() + delta, behavior: 'instant' };
+          if (documentScroll) window.scrollTo(options); else scroller.scrollTo(options);
+        }
+      }
+      capture();
+      return;
+    }
     if (document.body.classList.contains('body-locked')) {
       width = window.innerWidth;density = devicePixelRatio;scale = nextScale;
       cancelSnap();
