@@ -86,7 +86,7 @@ export function useContactForm() {
       const s = err.response.status
       if (s === 429) {
         state.serverOk = false
-        state.serverMsg = 'Вы уже отправили максимум заявок. Пожалуйста, подождите. Если с вами не свяжутся, вы сможете отправить повторную заявку.'
+        state.serverMsg = 'Достигнут лимит отправки заявок. Попробуйте позже или свяжитесь с нами по телефону.'
         return
       }
       if ([400, 401, 403, 404, 409, 422].includes(s)) {
