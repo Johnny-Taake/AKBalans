@@ -26,7 +26,7 @@ const start = () => {
 };
 
 const len = computed(
-  () => (REVIEWS as any).value?.length ?? (REVIEWS as any)?.length ?? 0
+  () => (REVIEWS as any).value?.length ?? (REVIEWS as any)?.length ?? 0,
 );
 
 const next = (byUser = false) => {
@@ -77,7 +77,7 @@ onMounted(() => window.addEventListener("keydown", onKey));
 onUnmounted(() => window.removeEventListener("keydown", onKey));
 
 const ariaLabel = computed(() =>
-  len.value ? `Отзыв ${active.value + 1} из ${len.value}` : "Нет отзывов"
+  len.value ? `Отзыв ${active.value + 1} из ${len.value}` : "Нет отзывов",
 );
 const cssVars = computed(() => ({
   "--radius": "20px",
@@ -119,7 +119,10 @@ onUnmounted(() => {
 <template>
   <main class="reviewspage">
     <div class="container">
-      <h1 class="reviews__title h1 mb-10" :style="{ color: 'var(--blue-primary)' }">
+      <h1
+        class="reviews__title h1 mb-10"
+        :style="{ color: 'var(--blue-primary)' }"
+      >
         ОТЗЫВЫ
       </h1>
 
@@ -222,7 +225,10 @@ onUnmounted(() => {
 
 .reviews {
   min-height: calc(100svh - var(--header-h, 80px) - var(--reviews-head));
-  min-height: calc(var(--section-viewport-height, 100dvh) - var(--header-h, 80px) - var(--reviews-head));
+  min-height: calc(
+    var(--section-viewport-height, 100dvh) - var(--header-h, 80px) -
+      var(--reviews-head)
+  );
   display: flex;
   flex-direction: column;
   padding-bottom: 0;
@@ -247,7 +253,8 @@ onUnmounted(() => {
   background: var(--white);
   border: 2px solid var(--rim, var(--blue-primary));
   border-radius: var(--radius);
-  box-shadow: inset 0 0 0 1px var(--rim, var(--blue-primary)),
+  box-shadow:
+    inset 0 0 0 1px var(--rim, var(--blue-primary)),
     0 0 0 1px rgba(0, 0, 0, 0.02);
   display: flex;
   flex-direction: column;
@@ -270,6 +277,27 @@ onUnmounted(() => {
   overflow-wrap: break-word;
   hyphens: auto;
   text-wrap: pretty;
+}
+
+/* Плавно ограничиваем ширину текста на десктопе. */
+@media (min-width: 641px) {
+  .testimonial-body {
+    justify-content: center;
+    padding-inline: clamp(24px, 4vw, 64px);
+  }
+
+  .testimonial-text {
+    flex: 0 1 clamp(520px, 72vw, 900px);
+    max-width: 100%;
+  }
+
+  .testimonial-footer {
+    width: min(
+      calc(100% - 2 * clamp(24px, 4vw, 64px)),
+      clamp(520px, 72vw, 900px)
+    );
+    align-self: center;
+  }
 }
 
 .testimonial-footer {
@@ -310,8 +338,12 @@ onUnmounted(() => {
   backdrop-filter: saturate(140%) blur(var(--glass-blur));
   -webkit-backdrop-filter: saturate(140%) blur(var(--glass-blur));
 
-  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease,
-    background-color 0.18s ease, color 0.18s ease;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .nav--prev {
@@ -340,14 +372,28 @@ onUnmounted(() => {
 
 @media (max-width: 640px) {
   .testimonial-card {
-    padding-left: max(var(--pad-x), calc(var(--nav-inset-x) + var(--nav-w) + 12px));
-    padding-right: max(var(--pad-x), calc(var(--nav-inset-x) + var(--nav-w) + 12px));
+    padding-left: max(
+      var(--pad-x),
+      calc(var(--nav-inset-x) + var(--nav-w) + 12px)
+    );
+    padding-right: max(
+      var(--pad-x),
+      calc(var(--nav-inset-x) + var(--nav-w) + 12px)
+    );
+  }
+
+  /* Небольшой дополнительный отступ для текста и автора на мобильных. */
+  .testimonial-body {
+    padding-inline: clamp(6px, 2vw, 12px);
   }
 
   .testimonial-text {
     font-size: var(--text-xs);
   }
+
   .testimonial-footer {
+    width: calc(100% - 2 * clamp(6px, 2vw, 12px));
+    align-self: center;
     font-size: var(--text-xs);
   }
 }
@@ -361,14 +407,23 @@ onUnmounted(() => {
   }
 
   .reviews {
-    min-height: calc(var(--section-viewport-height, 100dvh) - var(--header-h, 80px) - (var(--reviews-head) * 0.9));
+    min-height: calc(
+      var(--section-viewport-height, 100dvh) - var(--header-h, 80px) -
+        (var(--reviews-head) * 0.9)
+    );
   }
 }
 
 @media (max-width: 360px) {
   .testimonial-card {
-    padding-left: max(var(--pad-x), calc(var(--nav-inset-x) + var(--nav-w) + 16px));
-    padding-right: max(var(--pad-x), calc(var(--nav-inset-x) + var(--nav-w) + 16px));
+    padding-left: max(
+      var(--pad-x),
+      calc(var(--nav-inset-x) + var(--nav-w) + 16px)
+    );
+    padding-right: max(
+      var(--pad-x),
+      calc(var(--nav-inset-x) + var(--nav-w) + 16px)
+    );
   }
 }
 
@@ -394,6 +449,44 @@ onUnmounted(() => {
   margin: 0;
   font-size: var(--text-sm);
 }
+
+@media (max-width: 640px) {
+  .mbody {
+    padding-inline: clamp(6px, 2vw, 12px);
+  }
+
+  .mtext {
+    font-size: var(--text-xs);
+  }
+
+  .mfooter {
+    width: calc(100% - 2 * clamp(6px, 2vw, 12px));
+    margin-inline: auto;
+    font-size: var(--text-xs);
+  }
+}
+
+/* Те же ограничения для скрытого блока измерения высоты. */
+@media (min-width: 641px) {
+  .mbody {
+    justify-content: center;
+    padding-inline: clamp(24px, 4vw, 64px);
+  }
+
+  .mtext {
+    flex: 0 1 clamp(520px, 72vw, 900px);
+    max-width: 100%;
+  }
+
+  .mfooter {
+    width: min(
+      calc(100% - 2 * clamp(24px, 4vw, 64px)),
+      clamp(520px, 72vw, 900px)
+    );
+    margin-inline: auto;
+  }
+}
+
 .mfooter {
   margin-top: clamp(8px, 1vw, 12px);
   font-size: var(--text-sm);
@@ -431,7 +524,9 @@ onUnmounted(() => {
 
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: opacity var(--t, 260ms) ease, transform var(--t, 260ms) ease;
+  transition:
+    opacity var(--t, 260ms) ease,
+    transform var(--t, 260ms) ease;
 }
 .fade-slide-enter-from {
   opacity: 0;
