@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usesDocumentScroll } from "@/utils/pageScroll";
+import { sectionPath, isPlainNavigation } from "@/utils/sectionUrl";
 import { navigateToSection } from "@/utils/sectionNavigation";
 import { computed, ref, nextTick, watch } from "vue";
 import { useGlassNav } from "@/composables/useGlassNav";
@@ -26,7 +27,7 @@ const cssVars = computed(() => ({
   "--btn-min-width": "160px",
 }));
 
-const firstItemRef = ref<HTMLButtonElement | null>(null);
+const firstItemRef = ref<HTMLAnchorElement | null>(null);
 
 watch(isOpen, async (v) => {
   if (!v) return;
@@ -34,7 +35,11 @@ watch(isOpen, async (v) => {
   firstItemRef.value?.focus({ preventScroll: true });
 });
 
-async function goTo(hash: string) {
+async function goTo(hash: string, event?: MouseEvent) {
+  if (event) {
+    if (!isPlainNavigation(event)) return;
+    event.preventDefault();
+  }
   close();
   await nextTick();
   // iOS needs a rendered frame after removing fixed-body locking before a
@@ -65,19 +70,20 @@ async function goTo(hash: string) {
         </header>
         <div class="modal__content">
           <div class="menu">
-            <button
+            <a
               v-for="(it, i) in items"
               :key="it.target"
               class="btn menu__btn"
-              @click="goTo(it.target)"
+              :href="sectionPath(it.target.slice(1))"
+              @click="goTo(it.target, $event)"
               :ref="
                 (el) => {
-                  if (i === 0) firstItemRef = el as HTMLButtonElement | null;
+                  if (i === 0) firstItemRef = el as HTMLAnchorElement | null;
                 }
               "
             >
               {{ it.label }}
-            </button>
+            </a>
           </div>
         </div>
       </div>
@@ -86,6 +92,7 @@ async function goTo(hash: string) {
 </template>
 
 <style scoped>
+a { color: inherit; text-decoration: none; }
 .modal__backdrop {
   position: fixed;
   inset: 0;

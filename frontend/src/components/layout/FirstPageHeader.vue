@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sectionPath, isPlainNavigation } from "@/utils/sectionUrl";
 import { navigateToSection } from "@/utils/sectionNavigation";
 import { usesDocumentScroll } from "@/utils/pageScroll";
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
@@ -49,7 +50,11 @@ onMounted(() => {
 });
 onBeforeUnmount(() => window.removeEventListener("scroll", onScroll));
 
-function goTo(hash: string) {
+function goTo(hash: string, event?: MouseEvent) {
+  if (event) {
+    if (!isPlainNavigation(event)) return;
+    event.preventDefault();
+  }
   void navigateToSection(hash.slice(1));
 }
 
@@ -163,15 +168,16 @@ onBeforeUnmount(() => {
             : 'bg-transparent text-white',
         ]"
       >
-        <div
+        <a
+          href="/"
           class="brand select-none shrink-0 cursor-pointer"
           ref="brandRef"
-          @click="goTo('#home')"
+          @click="goTo('#home', $event)"
         >
           <span class="brand h1 block" style="margin: 0; line-height: 1"
             >АК БАЛАНС</span
           >
-        </div>
+        </a>
 
         <nav
           ref="navRef"
@@ -180,16 +186,17 @@ onBeforeUnmount(() => {
             needsBurger ? 'hidden' : 'hidden md:flex',
           ]"
         >
-          <button
+          <a
             v-for="it in items"
             :key="it.target"
             class="uppercase tracking-wide hover:opacity-70 transition-opacity whitespace-nowrap"
             style="line-height: 1; padding: 0"
             :style="{ fontSize: 'var(--text-md)' }"
-            @click="goTo(it.target)"
+            :href="sectionPath(it.target.slice(1))"
+              @click="goTo(it.target, $event)"
           >
             {{ it.label }}
-          </button>
+          </a>
         </nav>
       </div>
     </header>
@@ -197,6 +204,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+a { color: inherit; text-decoration: none; }
 .header-row {
   margin-top: var(--header-row-top);
   height: var(--header-row-height);

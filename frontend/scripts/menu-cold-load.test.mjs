@@ -26,7 +26,7 @@ try {
   await page.locator('#app[data-ready="true"]').waitFor({timeout:12000});
   await page.getByRole('button',{name:'Открыть меню',exact:true}).tap();
   const start=Date.now();
-  await page.getByRole('button',{name:label,exact:true}).tap();
+  await page.getByRole('link',{name:label,exact:true}).tap();
   await page.waitForFunction(id=>Math.abs(document.getElementById(id).getBoundingClientRect().top)<2,target,{timeout:3000});
   assert(pending.length>0,'test must hold unrelated section requests');
   const jumps = await page.evaluate(id => window.sectionScrolls.filter(jump => jump.id === id), target);

@@ -38,7 +38,7 @@ test('inline recovery works without downloading any application JavaScript', () 
   loader.querySelector = selector => selector.includes('retry') ? retry : caption;
   let deadline, cleared = false, reloads = 0;
   vm.runInNewContext(script, {
-    window, document: { getElementById: () => loader },
+    window, document: { getElementById: () => loader, querySelector: () => null },
     location: { reload: () => reloads++ },
     setTimeout: callback => { deadline = callback; return 1; },
     clearTimeout: () => { cleared = true; },

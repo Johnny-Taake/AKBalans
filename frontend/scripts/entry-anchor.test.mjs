@@ -58,3 +58,28 @@ test('a new navigation request supersedes initial entry anchoring', () => {
   page.resize(); page.flush();
   assert.equal(page.window.scrollY, 1000);
 });
+
+test('nested scroller keeps a direct entry aligned through late content changes', () => {
+  const page = setup();
+  const scroller = new EventTarget();
+  scroller.scrollTop = 500;
+  scroller.scrollHeight = 6000;
+  scroller.clientHeight = 800;
+  scroller.getBoundingClientRect = () => ({ top: 20 });
+  scroller.scrollTo = ({ top }) => { scroller.scrollTop = top; };
+  let targetTop = 500;
+  const target = { isConnected: true, getBoundingClientRect: () => ({ top: 20 + targetTop - scroller.scrollTop }) };
+  page.dispose();
+  const dispose = installEntryAnchor({ children: [target] }, target, () => true, scroller);
+  page.flush();
+  targetTop = 650;
+  scroller.dispatchEvent(new Event('scroll'));
+  page.flush();
+  assert.equal(scroller.scrollTop, 650);
+  page.window.dispatchEvent(new Event('pointerdown'));
+  targetTop = 800;
+  scroller.dispatchEvent(new Event('scroll'));
+  page.flush();
+  assert.equal(scroller.scrollTop, 650, 'user input releases automatic alignment');
+  dispose();
+});

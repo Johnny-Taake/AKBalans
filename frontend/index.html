@@ -81,6 +81,7 @@
         if (!loader.isConnected) return;
         loader.querySelector('.site-loader__caption').textContent = 'Не удалось загрузить сайт. Проверьте соединение и попробуйте снова.';
         retry.hidden = false;
+        if (document.querySelector('.entry-document')) loader.hidden = true;
       }
       // This also works when the application JavaScript itself cannot download.
       const loadingDeadline = setTimeout(showLoadingError, 20000);
@@ -90,7 +91,7 @@
         window.removeEventListener('site-load-error', showLoadingError);
       }, { once: true });
     </script>
-    <noscript><style>#site-loader { display: none; }</style>Для просмотра сайта включите JavaScript.</noscript>
+    <noscript><style>#site-loader { display: none; }</style></noscript>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

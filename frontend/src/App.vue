@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, shallowReactive, markRaw, nextTick, type Component } from "vue";
 import { ABOUT } from "@/assets/data/content";
-import { navigateToSection, setSectionPreparation, getSectionNavigationState } from "@/utils/sectionNavigation";
+import { navigateToSection, setSectionPreparation, getSectionNavigationState, setSectionCommit } from "@/utils/sectionNavigation";
 import GlassNav from "@/components/nav/GlassNav.vue";
 import FloatingBurger from "@/components/nav/FloatingBurger.vue";
 import { getPageScroller, getPageObserverRoot, getPagePreloadMargin, usesDocumentScroll } from "@/utils/pageScroll";
@@ -12,8 +12,10 @@ import { prepareSectionAssets } from "@/utils/sectionAssets";
 import { withTimeout } from "@/utils/loading";
 import { installEntryAnchor } from "@/utils/entryAnchor";
 
+import { updateSectionUrl } from "@/utils/sectionUrl";
+
 const pages = ref<HTMLElement | null>(null);
-const entryRoute = resolveEntryRoute(location.pathname, location.hash);
+const entryRoute = resolveEntryRoute(location.pathname, location.hash) || { section: 'home', consultation: false };
 const scrollStorageKey = 'ak-balans:scroll:/';
 const openConsultation = ref(false);
 
@@ -45,15 +47,52 @@ try {
       && Number.isFinite(value.offset) && value.heights && typeof value.heights === 'object') saved = value;
 } catch { /* Storage is optional. */ }
 // Explicit entry links always take priority over a previous reading position.
-if (entryRoute) saved = undefined;
-const initialId = entryRoute?.section || saved?.id || 'home';
+if (saved?.id !== entryRoute.section || location.hash) saved = undefined;
+const initialId = entryRoute.section;
 let savePositionTimer = 0;
 function onDocumentScroll() {
   // Avoid synchronous storage writes and measuring every section on each
   // momentum frame. pagehide still saves immediately when leaving the page.
   window.clearTimeout(savePositionTimer);
-  savePositionTimer = window.setTimeout(saveScrollPosition, 180);
+  savePositionTimer = window.setTimeout(() => { saveScrollPosition(); syncVisibleUrl(); }, 180);
 }
+let restoringHistory = false;
+let historyRestoreRevision = 0;
+let navigationTarget: string | undefined;
+function syncVisibleUrl() {
+  if (booting || restoringHistory || getSectionNavigationState().active || document.body.classList.contains('body-locked')) return;
+  const scroller = getPageScroller();
+  if (!scroller || !pages.value) return;
+  const top = usesDocumentScroll ? 0 : scroller.getBoundingClientRect().top;
+  const line = top + scroller.clientHeight * 0.35;
+  const section = [...pages.value.children].find(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.top <= line && rect.bottom > line;
+  });
+  if (!section || !loaded[section.id]) return;
+  // A smooth jump passes intermediate sections. Keep its destination URL.
+  if (navigationTarget && section.id !== navigationTarget) return;
+  navigationTarget = undefined;
+  updateSectionUrl(section.id);
+}
+async function restoreHistory() {
+  const revision = ++historyRestoreRevision;
+  const route = resolveEntryRoute(location.pathname, location.hash) || { section: 'home', consultation: false };
+  restoringHistory = true;
+  navigationTarget = route.section;
+  try {
+    const navigation = navigateToSection(route.section, 'instant', false);
+    const request = getSectionNavigationState().request;
+    await navigation;
+    if (request !== getSectionNavigationState().request) return;
+    updateSectionUrl(route.section);
+    openConsultation.value = route.consultation;
+  } catch (error) { console.warn('History navigation failed', error); }
+  finally { if (revision === historyRestoreRevision) { restoringHistory = false; navigationTarget = undefined; } }
+}
+function releaseNavigationTarget() { navigationTarget = undefined; }
+setSectionCommit(id => { navigationTarget = id; updateSectionUrl(id, 'push'); });
+
 function currentSection() {
   const container = pages.value;
   if (!container) return undefined;
@@ -270,6 +309,12 @@ onMounted(async () => {
   if (usesDocumentScroll) {
     window.addEventListener('scroll', onDocumentScroll, { passive: true });
   }
+  history.scrollRestoration = 'manual';
+  window.addEventListener('popstate', restoreHistory);
+  window.addEventListener('wheel', releaseNavigationTarget, { passive: true });
+  window.addEventListener('pointerdown', releaseNavigationTarget, { passive: true });
+  window.addEventListener('keydown', releaseNavigationTarget);
+  window.addEventListener('touchstart', releaseNavigationTarget, { passive: true });
   window.addEventListener("keydown", handleKeyDown);
   window.addEventListener("pagehide", saveScrollPosition);
   try {
@@ -278,17 +323,18 @@ onMounted(async () => {
     await loadSection(initialId);
     await nextTick();
     const element = document.getElementById(initialId)!;
-    if (usesDocumentScroll && entryRoute && pages.value) {
+    if (!saved && pages.value) {
       const request = getSectionNavigationState().request;
       disposeEntryAnchor = installEntryAnchor(pages.value, element,
-        () => getSectionNavigationState().request === request);
+        () => getSectionNavigationState().request === request,
+        usesDocumentScroll ? undefined : getPageScroller() ?? undefined);
     }
     getPageScroller()?.scrollTo({ top: element.offsetTop + (saved?.offset || 0), behavior: 'instant' });
     await waitForVisibleContent(element);
     // Asset/font loading can change section geometry during the first render.
-    if (entryRoute) {
+    if (!saved) {
       element.scrollIntoView({ behavior: 'instant', block: 'start' });
-      history.replaceState(history.state, '', '/');
+      updateSectionUrl(initialId);
     }
     // The first screen's assets are ready. Use the loader's remaining display
     // time to mount neighbours and start their CSS backgrounds/images early.
@@ -304,6 +350,7 @@ onMounted(async () => {
     window.dispatchEvent(new Event('site-load-error'));
     return;
   }
+  updateSectionUrl(initialId);
   booting = false;
   await finishLoadingScreen();
   if (!disposed) {
@@ -321,6 +368,12 @@ onUnmounted(() => {
   if (usesDocumentScroll) {
     window.removeEventListener('scroll', onDocumentScroll);
   }
+  window.removeEventListener('popstate', restoreHistory);
+  window.removeEventListener('wheel', releaseNavigationTarget);
+  window.removeEventListener('pointerdown', releaseNavigationTarget);
+  window.removeEventListener('keydown', releaseNavigationTarget);
+  window.removeEventListener('touchstart', releaseNavigationTarget);
+  setSectionCommit(() => {});
   disposed = true;
   observer?.disconnect();
   contactsObserver?.disconnect();

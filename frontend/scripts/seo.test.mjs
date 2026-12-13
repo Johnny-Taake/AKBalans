@@ -44,3 +44,21 @@ test('secondary routes stay canonical aliases and verification file is preserved
 test('legacy contact document has the same metadata as contacts', () => {
   assert.equal(read('contact/index.html'), read('contacts/index.html'));
 });
+
+test('entry HTML contains route-specific readable content and crawlable links without JavaScript', () => {
+  const expected = {
+    '': 'ПОРЯДОК В ЦИФРАХ', about: 'Уже более 20 лет',
+    services: 'Разработка учетной политики', reviews: 'Екатерина Савенко',
+    faq: 'Как понять, что лучше', contacts: 'akbalans@mail.ru',
+  };
+  for (const [route, text] of Object.entries(expected)) {
+    const html = read(route ? `${route}/index.html` : 'index.html');
+    const body = html.slice(html.indexOf('<div id="app">'));
+    assert(body.includes(text), route);
+    assert.equal((body.match(/<h1>/g) || []).length, 1, route);
+    for (const page of Object.values(seoPages)) assert(body.includes(`href="${page.path}"`));
+    assert(!body.includes('<div id="app"></div>'));
+  }
+  assert(!read('about/index.html').includes('Наше сотрудничество с'));
+  assert(!read('reviews/index.html').includes('Разработка учетной политики'));
+});

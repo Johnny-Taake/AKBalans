@@ -9,12 +9,12 @@ try {
   await page.goto((process.env.TEST_SITE_URL || 'http://127.0.0.1:5187')+'/'+start);
   await page.waitForSelector('#app[data-ready="true"]');
   await page.getByRole('button',{name:'Открыть меню',exact:true}).click();
-  await page.getByRole('button',{name:label,exact:true}).click();
+  await page.getByRole('link',{name:label,exact:true}).click();
   await page.waitForFunction(id => Math.abs(document.getElementById(id).getBoundingClientRect().top) < 2, target, {timeout:15000});
   await page.waitForTimeout(700);
   const top=await page.locator('#'+target).evaluate(el=>el.getBoundingClientRect().top);
   assert(Math.abs(top)<2, `${start} -> ${target}: stopped ${top}px from target`);
-  assert.equal(new URL(page.url()).pathname, '/');
-  console.log(`${start} -> ${target}: aligned, URL remains /`);
+  assert.equal(new URL(page.url()).pathname, target === 'home' ? '/' : '/' + target);
+  console.log(`${start} -> ${target}: aligned, URL matches section`);
  }
 } finally {await browser.close()}

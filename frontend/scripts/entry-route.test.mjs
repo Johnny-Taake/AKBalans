@@ -24,8 +24,8 @@ test('consultation opens the form over Hero; explicit paths beat anchors', () =>
 
 test('production server accepts every entry route and rejects unknown paths', () => {
   const nginx = readFileSync(new URL('../nginx.conf', import.meta.url), 'utf8');
-  const pattern = nginx.match(/location ~ (\S+) \{/)[1];
-  const allowed = new RegExp(pattern);
+  const patterns = [...nginx.matchAll(/location ~ (\S+) \{/g)].map(match => new RegExp(match[1]));
+  const allowed = { test: path => patterns.some(pattern => pattern.test(path)) };
   for (const name of [...sectionIds, 'consultation', 'contact']) {
     assert(allowed.test(`/${name}`));
     assert(allowed.test(`/${name}/`));

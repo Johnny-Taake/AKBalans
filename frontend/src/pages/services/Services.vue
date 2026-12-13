@@ -27,9 +27,9 @@
         </div>
 
         <Teleport to="body">
-          <transition name="fade">
+          <transition v-for="(service, serviceIndex) in services" :key="service.title" name="fade">
             <div
-              v-if="active !== null && current"
+              v-show="active === serviceIndex"
               class="modal__backdrop"
               @click.self="closeNow"
             >
@@ -37,14 +37,14 @@
                 class="modal glass"
                 role="dialog"
                 aria-modal="true"
-                :aria-label="current.title"
+                :aria-label="service.title"
               >
                 <div class="modal__article">
-                  <p>{{ current.article }}</p>
+                  <p>{{ service.article }}</p>
                 </div>
 
                 <ul class="svc__list">
-                  <li v-for="(p, k) in current.points" :key="k">{{ p }}</li>
+                  <li v-for="(p, k) in service.points" :key="k">{{ p }}</li>
                 </ul>
               </div>
             </div>
@@ -56,9 +56,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, type Ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { services } from '@/assets/data/content/services'
-import { type Service } from '@/types/service'
 import { lockBody, unlockBody } from '@/utils/bodyLock'
 import { useModalState } from '@/composables/useModalState'
 
@@ -95,16 +94,6 @@ function fitNearlyFullScreen() {
 function scheduleFit() {
   if (!fitFrame) fitFrame = requestAnimationFrame(fitNearlyFullScreen)
 }
-
-const svcList = computed<readonly Service[]>(() => {
-  return Array.isArray(services)
-    ? (services as readonly Service[])
-    : (services as Ref<readonly Service[]>).value
-})
-
-const current = computed<Service | null>(() =>
-  active.value !== null ? svcList.value[active.value] ?? null : null
-)
 
 const isOpen = computed(() => active.value !== null)
 
