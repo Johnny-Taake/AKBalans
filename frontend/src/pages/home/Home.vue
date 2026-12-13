@@ -60,10 +60,11 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL;
 
 <style scoped>
 section[aria-label="Home"] {
-  --home-top: 31svh;
+  --home-layout-height: max(520px, 100svh);
+  --home-top: calc(var(--home-layout-height) * 0.31);
   /* Match the vertical composition without lifting labels on wider screens. */
   --home-bottom: calc(clamp(20px, 5.5svh, 48px) + env(safe-area-inset-bottom, 0px));
-  min-height: 100svh;
+  min-height: var(--home-layout-height);
   position: relative;
 }
 
@@ -74,13 +75,13 @@ section[aria-label="Home"] {
 /* The section itself reserves the full screen, so the following section
    cannot appear beneath a merely oversized background. */
 :global(html.safari-document-scroll .homepage) {
-  min-height: 100lvh;
+  min-height: max(520px, 100lvh);
   background-color: var(--intro-background);
 }
 
 /* Preserve the previous foreground layout while the backdrop fills Home. */
 :global(html.safari-document-scroll .homepage > .home-container) {
-  min-height: 100svh;
+  min-height: var(--home-layout-height);
 }
 
 /* Only the narrow iPhone layout in Safari 26+ uses the expanded backdrop for
@@ -88,13 +89,13 @@ section[aria-label="Home"] {
    and every other browser on their existing small-viewport composition. */
 @media (max-width: 767px) {
   .homepage.homepage--expanded-safari {
-    --home-top: 31lvh;
+    --home-layout-height: max(520px, 100lvh);
     --home-bottom: calc(clamp(20px, 5.5lvh, 48px) + env(safe-area-inset-bottom, 0px));
   }
 
   :global(html.safari-document-scroll .homepage.homepage--expanded-safari > .home-container) {
-    min-height: 100lvh;
-    grid-template-rows: 32lvh 1fr auto;
+    min-height: max(520px, 100lvh);
+    grid-template-rows: minmax(min-content, calc(var(--home-layout-height) * 0.32)) minmax(96px, 1fr) auto;
   }
 }
 
@@ -136,7 +137,7 @@ h1 {
 /* Keep the same vertical anchors when zoom crosses the layout breakpoint.
    Only horizontal alignment changes between centered and desktop layouts. */
 .home-container {
-  grid-template-rows: 32svh 1fr auto;
+  grid-template-rows: minmax(min-content, calc(var(--home-layout-height) * 0.32)) minmax(96px, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
 }
 

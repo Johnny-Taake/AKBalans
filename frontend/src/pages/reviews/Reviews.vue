@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, computed, nextTick } from "vue";
+import { onMounted, onUnmounted, ref, computed } from "vue";
 import { REVIEWS } from "@/assets/data/content";
 import { AUTOPLAY_MS, TRANSITION_MS, SWIPE_THRESHOLD } from "./consts";
 
@@ -86,34 +86,8 @@ const cssVars = computed(() => ({
   "--pad-x": "clamp(26px, 5vw, 56px)",
 }));
 
-const frameEl = ref<HTMLElement | null>(null);
-const measureWrap = ref<HTMLElement | null>(null);
-const maxCardHeight = ref(0);
-
-async function measureMax() {
-  await nextTick();
-  const frame = frameEl.value,
-    wrap = measureWrap.value;
-  if (!frame || !wrap) return;
-
-  wrap.style.width = frame.clientWidth + "px";
-
-  let maxH = 0;
-  wrap.querySelectorAll<HTMLElement>(".mcard").forEach((el) => {
-    maxH = Math.max(maxH, el.offsetHeight);
-  });
-  maxCardHeight.value = maxH;
-}
-
-onMounted(() => {
-  measureMax();
-  window.addEventListener("resize", measureMax);
-  start();
-});
-onUnmounted(() => {
-  window.removeEventListener("resize", measureMax);
-  stop();
-});
+onMounted(start);
+onUnmounted(stop);
 </script>
 
 <template>
@@ -137,11 +111,7 @@ onUnmounted(() => {
           @touchmove.passive="onTouchMove"
           @touchend.passive="onTouchEnd"
         >
-          <div
-            class="card-frame"
-            :style="maxCardHeight ? { minHeight: maxCardHeight + 'px' } : {}"
-            ref="frameEl"
-          >
+          <div class="card-frame">
             <button
               class="nav nav--prev"
               @click="prev(true)"
@@ -190,12 +160,12 @@ onUnmounted(() => {
               </article>
             </transition>
 
-            <div class="measure-wrap" ref="measureWrap" aria-hidden="true">
-              <article v-for="(r, i) in REVIEWS" :key="'m' + i" class="mcard">
-                <div class="mbody">
-                  <p class="mtext">{{ r.text }}</p>
+            <div class="measure-wrap" aria-hidden="true">
+              <article v-for="(r, i) in REVIEWS" :key="'m' + i" class="testimonial-card">
+                <div class="testimonial-body">
+                  <p class="testimonial-text">{{ r.text }}</p>
                 </div>
-                <div class="mfooter">{{ r.author }}, {{ r.position }}</div>
+                <div class="testimonial-footer">{{ r.author }}, {{ r.position }}</div>
               </article>
             </div>
           </div>
@@ -242,14 +212,16 @@ onUnmounted(() => {
 }
 .card-frame {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
   margin-bottom: clamp(12px, 2.5vh, 20px);
 }
 
 .testimonial-card {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  min-width: 0;
   background: var(--white);
   border: 2px solid var(--rim, var(--blue-primary));
   border-radius: var(--radius);
@@ -262,8 +234,7 @@ onUnmounted(() => {
 }
 
 .testimonial-body {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -276,6 +247,7 @@ onUnmounted(() => {
   word-break: normal;
   overflow-wrap: break-word;
   hyphens: auto;
+  hyphenate-limit-chars: 8 4 3;
   text-wrap: pretty;
 }
 
@@ -392,9 +364,13 @@ onUnmounted(() => {
   }
 
   .testimonial-footer {
-    width: calc(100% - 2 * clamp(6px, 2vw, 12px));
-    align-self: center;
+    /* Below the arrows, the signature can use part of their right gutter. */
+    width: calc(100% - clamp(6px, 2vw, 12px) + 24px);
+    align-self: flex-start;
+    margin-left: clamp(6px, 2vw, 12px);
+    margin-right: -24px;
     font-size: var(--text-xs);
+    text-wrap: wrap;
   }
 }
 
@@ -427,70 +403,14 @@ onUnmounted(() => {
   }
 }
 
+/* All reviews share the live card's layout and reserve the tallest height.
+   This also updates automatically after font loading and viewport changes. */
 .measure-wrap {
-  position: fixed;
-  left: -99999px;
-  top: 0;
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   visibility: hidden;
   pointer-events: none;
-}
-.mcard {
-  box-sizing: border-box;
-  width: 100%;
-  border: 2px solid transparent;
-  border-radius: var(--radius);
-  padding: clamp(18px, 2.4vw, 28px) var(--pad-x);
-}
-.mbody {
-  display: flex;
-  align-items: center;
-}
-.mtext {
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-@media (max-width: 640px) {
-  .mbody {
-    padding-inline: clamp(6px, 2vw, 12px);
-  }
-
-  .mtext {
-    font-size: var(--text-xs);
-  }
-
-  .mfooter {
-    width: calc(100% - 2 * clamp(6px, 2vw, 12px));
-    margin-inline: auto;
-    font-size: var(--text-xs);
-  }
-}
-
-/* Те же ограничения для скрытого блока измерения высоты. */
-@media (min-width: 641px) {
-  .mbody {
-    justify-content: center;
-    padding-inline: clamp(24px, 4vw, 64px);
-  }
-
-  .mtext {
-    flex: 0 1 clamp(520px, 72vw, 900px);
-    max-width: 100%;
-  }
-
-  .mfooter {
-    width: min(
-      calc(100% - 2 * clamp(24px, 4vw, 64px)),
-      clamp(520px, 72vw, 900px)
-    );
-    margin-inline: auto;
-  }
-}
-
-.mfooter {
-  margin-top: clamp(8px, 1vw, 12px);
-  font-size: var(--text-sm);
-  font-weight: 600;
 }
 
 .decor {
