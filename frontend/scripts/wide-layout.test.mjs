@@ -5,7 +5,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 try {
  const page=await browser.newPage();
  await page.route('**/*',r=>(r.request().url().startsWith(site) || /https:\/\/fonts\.(googleapis|gstatic|cdnfonts)\.com\//.test(r.request().url()))?r.continue():r.abort());
- for(const [width,height] of [[390,844],[1600,1000],[1920,1200],[2560,1440],[3840,2160]]) {
+ for(const [width,height] of [[390,844],[1400,900],[1600,1000],[1920,1200],[2560,1440],[3840,2160]]) {
   await page.setViewportSize({width,height});
   for(const name of ['home','about','services','advantages','reviews','faq','contacts']) {
    await page.goto(site+'/'+(name==='home'?'':name));
@@ -17,9 +17,9 @@ try {
     return {width:box.width,height:box.height,font:parseFloat(getComputedStyle(heading).fontSize),overflow:el.scrollWidth-el.clientWidth,root:parseFloat(getComputedStyle(document.documentElement).fontSize)};
    });
    assert(m.overflow<3,`${name} ${width} overflow ${m.overflow}`);
-   if(width>=1600) assert(Math.abs(m.root-width/100)<.1,JSON.stringify(m));
+   if(width>=1400) assert(Math.abs(m.root-width/87.5)<.1,JSON.stringify(m));
    console.log(width,name,JSON.stringify(m));
-   if (width >= 1600 && name !== 'home') assert(Math.abs(m.font / width - 56 / 1600) < .0001, `${name}: heading scale changed`);
+   if (width >= 1400 && name !== 'home') assert(Math.abs(m.font / width - 56 / 1400) < .0001, `${name}: heading scale changed`);
   }
  }
 }finally{await browser.close()}

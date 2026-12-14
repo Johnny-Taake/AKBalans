@@ -126,11 +126,11 @@ a:hover {
   opacity: .9;
 }
 
-/* Above the 1600px desktop composition, scale content and its spacing together.
+/* Above the 1400px desktop composition, scale content and its spacing together.
    CSS viewport width also covers desktop browser zoom-out. Keep smaller
    screens on their existing scale and retain the user's default font size. */
-@media (min-width: 1600px) {
+@media (min-width: 1400px) {
   html {
-    font-size: calc(100% + (100vw - 1600px) / 100);
+    font-size: calc(100% + (100vw - 1400px) / 87.5);
   }
 }
