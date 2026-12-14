@@ -1,12 +1,22 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref, useId } from 'vue';
-import { prepareSectionAssets } from '@/utils/sectionAssets';
+import { useNearbyMedia } from '@/composables/useNearbyMedia';
+import previews from '@/assets/previews/placeholders.json';
 import { getPageObserverRoot } from '@/utils/pageScroll';
 import logo from '@/assets/images/logo_texture.webp';
 import recessPlate from '@/assets/images/logo-recess-plate.webp';
 import recording from '@/assets/recorded/about-ball.webp';
 const clipId = `about-logo-${useId()}`;
 const ready = ref(false);
+const artworkReady = ref(false);
+let artwork: Promise<void> | undefined;
+function prepareArtwork() {
+  return artwork ??= Promise.all([logo, recessPlate].map(async src => {
+    const image = new Image(); image.decoding = "async"; image.src = src;
+    await image.decode();
+  })).then(() => { if (!request.signal.aborted) artworkReady.value = true; })
+    .catch(error => { artwork = undefined; throw error; });
+}
 const element = ref<SVGSVGElement>();
 const playback = ref<string>();
 let observer: IntersectionObserver | undefined;
@@ -40,19 +50,21 @@ function startWhenVisible() {
   observer?.disconnect();
 }
 async function prepare() {
-  if (preparing || motion.matches) return;
+  if (preparing) return;
   preparing = true;
   try {
     // Finish the visible static artwork before the much larger recording.
-    await prepareSectionAssets('about');
+    await prepareArtwork();
+    if (motion.matches) { preparing = false; return; }
     if (request.signal.aborted) return;
     const response = await fetch(recording, { signal: request.signal, priority: 'low' });
     if (!response.ok) throw new Error('Logo recording unavailable');
     prepared = await response.blob();
     if (!request.signal.aborted) startWhenVisible();
-  } catch { /* Keep the original static logo if loading fails. */ }
+  } catch { preparing = false; /* Preserve the static artwork on failure. */ }
 }
 function motionChanged() { void prepare();startWhenVisible(); }
+useNearbyMedia(element, prepare);
 onMounted(() => {
   observer = new IntersectionObserver(([entry]) => {
     visible = !!entry && entry.isIntersecting && entry.intersectionRatio >= .6;
@@ -62,7 +74,6 @@ onMounted(() => {
   window.addEventListener('site-ready', startWhenVisible);
   document.addEventListener('visibilitychange', startWhenVisible);
   motion.addEventListener('change', motionChanged);
-  void prepare();
 });
 onBeforeUnmount(() => {
   request.abort();observer?.disconnect();
@@ -76,7 +87,7 @@ onBeforeUnmount(() => {
 
 <template>
   <svg ref="element" class="animated-about-logo"
-    viewBox="0 0 1600 1600" role="img" aria-label="Логотип АК БАЛАНС">
+    data-progressive-media viewBox="0 0 1600 1600" role="img" aria-label="Логотип АК БАЛАНС">
     <defs>
       <!-- Trim only the ragged raster silhouette. Keep the original texture
            and use tiny rounded joins for clean, symmetric triangle corners. -->
@@ -98,9 +109,10 @@ onBeforeUnmount(() => {
     </defs>
     <!-- Preserve the original triangle. Replace the entire recess with the
          clean stationary plate so no baked shadow or repair seam remains. -->
-    <image :href="logo" width="1600" height="1600" :clip-path="`url(#${clipId}-outline)`" />
+    <image class="animated-about-logo__preview" :class="{ 'is-hidden': artworkReady }" :href="previews.logo" width="1600" height="1600" :clip-path="`url(#${clipId}-outline)`" />
+    <image class="animated-about-logo__artwork" :class="{ 'is-ready': artworkReady }" :href="artworkReady ? logo : undefined" width="1600" height="1600" :clip-path="`url(#${clipId}-outline)`" />
     <g class="animated-about-logo__layers" :class="{ 'is-ready': ready }" :clip-path="`url(#${clipId})`">
-      <image :href="recessPlate" width="1600" height="1600" :filter="`url(#${clipId}-tone)`" />
+      <image v-if="artworkReady" :href="recessPlate" width="1600" height="1600" :filter="`url(#${clipId}-tone)`" />
       <image v-if="playback" :href="playback" x="326" y="525" width="948" height="910" @load="revealPlayback" />
     </g>
   </svg>
@@ -108,6 +120,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .animated-about-logo { display: block; }
+.animated-about-logo__preview, .animated-about-logo__artwork { transition: opacity 350ms ease; }
+.animated-about-logo__artwork, .animated-about-logo__preview.is-hidden { opacity: 0; }
+.animated-about-logo__artwork.is-ready { opacity: 1; }
 /* Keep the static logo underneath throughout the first-frame handoff. */
 .animated-about-logo__layers {
   opacity: 0;
@@ -115,6 +130,7 @@ onBeforeUnmount(() => {
 }
 .animated-about-logo__layers.is-ready { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
+  .animated-about-logo__preview, .animated-about-logo__artwork { transition: none; }
   .animated-about-logo__layers { display: none; }
 }
 </style>

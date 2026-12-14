@@ -1,8 +1,11 @@
 <template>
   <section ref="section" class="advantages">
-    <div class="advantages__media" :style="{ backgroundImage: `url(${stonesImage})` }" aria-hidden="true" />
+    <div class="advantages__media" aria-hidden="true">
+      <ProgressiveBackground :src="stonesImage" :preview="previews.stones" />
+    </div>
 
-    <div class="advantages__panel" :style="{ backgroundImage: `url(${backgroundImageHorizontal})` }">
+    <div class="advantages__panel">
+      <ProgressiveBackground :src="backgroundImageHorizontal" :preview="previews.texture" size="auto 100%" position="right center" class="advantages__background" />
       <div class="advantages__inner">
         <h1 class="advantages__title h1 title-wrap mt-3" :style="{ color: 'var(--blue-primary)' }">ПРЕИМУЩЕСТВА</h1>
 
@@ -18,6 +21,8 @@
 </template>
 
 <script setup lang="ts">
+import ProgressiveBackground from "@/components/ui/ProgressiveBackground.vue";
+import previews from "@/assets/previews/placeholders.json";
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { ADVANTAGES } from '@/assets/data/content'
 import stonesImage from '@/assets/images/Stones.webp'
@@ -95,7 +100,10 @@ onBeforeUnmount(() => {
   padding-right: 3rem;
 }
 
+.advantages__background { z-index: -1; }
+.advantages__panel { isolation: isolate; }
 .advantages__media {
+  position: relative;
   width: 100%;
   background: center / cover no-repeat;
   min-height: 320px;

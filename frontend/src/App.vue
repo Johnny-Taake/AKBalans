@@ -9,7 +9,7 @@ import { installSectionSnap } from "@/utils/sectionSnap";
 import { resolveEntryRoute, sectionIds } from "@/utils/entryRoute";
 
 import { prepareSectionAssets } from "@/utils/sectionAssets";
-import { withTimeout } from "@/utils/loading";
+import { withTimeout, waitForPageFonts } from "@/utils/loading";
 import { installEntryAnchor } from "@/utils/entryAnchor";
 
 import { updateSectionUrl } from "@/utils/sectionUrl";
@@ -111,8 +111,6 @@ async function loadSection(id: string): Promise<void> {
   if (pending.has(id)) return pending.get(id)!;
   if (loaded[id] || !loaders[id] || disposed) return;
   const task = (async () => {
-    // Start static image requests alongside the module, not after its mount.
-    void prepareSectionAssets(id);
     const module = await loaders[id]!();
     if (disposed) return;
     const navigation = getSectionNavigationState();
@@ -155,6 +153,7 @@ async function prepareNavigation(id: string): Promise<ScrollBehavior | void> {
   const cold = pending.size > 0 || sections.some(section => !loaded[section]);
   await loadSection(id);
   await nextTick();
+  void prepareSectionAssets(id);
   // A populated loaded[] entry does not yet mean its Vue mount has finished.
   // Never wait for unrelated downloads, but avoid animation until all settle.
   if (cold || pending.size > 0 || sections.some(section => !loaded[section])) return 'instant';
@@ -165,7 +164,13 @@ async function preloadNeighbors(id: string) {
   const neighbors = [sections[index + 1], sections[index + 2], sections[index - 1]];
   // A failed background prefetch must not block navigation to a ready section.
   await Promise.all(neighbors.filter((neighbor): neighbor is string => !!neighbor)
-    .map(neighbor => loadSection(neighbor).catch(console.warn)));
+    .map(async neighbor => {
+      try {
+        await loadSection(neighbor);
+        await nextTick();
+        if (!disposed) await prepareSectionAssets(neighbor);
+      } catch (error) { console.warn(error); }
+    }));
 }
 function observeUpcomingSections() {
   preloadResizeFrame = 0;
@@ -208,25 +213,33 @@ function placeholderStyle(id: string) {
   return { minHeight: typeof height === 'number' && height > 0 ? `max(${height}px, ${minimum})` : minimum };
 }
 async function waitForVisibleContent(element: HTMLElement) {
-  const assets: Promise<unknown>[] = [];
   const events = new AbortController();
-  for (const node of [element, ...element.querySelectorAll<HTMLElement>('*')]) {
-    if (node instanceof HTMLImageElement) {
-      node.loading = 'eager';
-      assets.push(node.decode().catch(() => {}));
+  const ready = (async () => {
+    // The entry section still loads completely behind the loading screen.
+    // Nearby sections use previews; cached images decode without a new transfer.
+    await Promise.all([prepareSectionAssets(element.id), waitForPageFonts(element)]);
+    await nextTick();
+    const assets: Promise<unknown>[] = [];
+    for (const node of [element, ...element.querySelectorAll<HTMLElement>('*')]) {
+      if (node instanceof HTMLImageElement) {
+        node.loading = 'eager';
+        assets.push(node.decode().catch(() => {}));
+      }
+      for (const match of getComputedStyle(node).backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+        const image = new Image(); image.src = match[1]!;
+        assets.push(image.decode().catch(() => {}));
+      }
     }
-    for (const match of getComputedStyle(node).backgroundImage.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
-      const image = new Image(); image.src = match[1]!;
-      assets.push(image.decode().catch(() => {}));
-    }
-  }
-  const scene = element.querySelector<HTMLElement>('.scene-background');
-  if (scene && !scene.dataset.settled) assets.push(new Promise<void>(resolve => {
-    scene.addEventListener('scene-settled', () => resolve(), { once: true, signal: events.signal });
-  }));
-  // Decorative resources may continue downloading after the page becomes usable.
-  try { await withTimeout(Promise.allSettled(assets), 8000); }
-  catch { console.warn('Showing page before all visual resources are ready'); }
+    const scene = element.querySelector<HTMLElement>('.scene-background');
+    if (scene && !scene.dataset.settled && !events.signal.aborted) assets.push(new Promise<void>(resolve => {
+      scene.addEventListener('scene-settled', () => resolve(), { once: true, signal: events.signal });
+      events.signal.addEventListener('abort', () => resolve(), { once: true });
+    }));
+    await Promise.allSettled(assets);
+  })();
+  // A slow entry must stay behind the loader. On failure the existing retry
+  // screen handles recovery instead of exposing unfinished entry media.
+  try { await withTimeout(ready, 20000); }
   finally { events.abort(); }
 }
 async function finishLoadingScreen() {
@@ -238,6 +251,10 @@ async function finishLoadingScreen() {
     const remaining = Math.max(0, 650 - (performance.now() - shownAt));
     if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
   }
+  // Decode completion precedes Vue's DOM update and the browser's paint.
+  // Commit the sharp entry layers while the application is still hidden.
+  await nextTick();
+  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   document.getElementById('app')?.setAttribute('data-ready', 'true');
   loader.remove();
   window.dispatchEvent(new Event('site-ready'));
@@ -339,12 +356,6 @@ onMounted(async () => {
     // The first screen's assets are ready. Use the loader's remaining display
     // time to mount neighbours and start their CSS backgrounds/images early.
     void preloadNeighbors(initialId);
-    // Warm the next visual sections without mounting maps or starting scenes.
-    if (!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
-      void prepareSectionAssets("advantages").then(() => {
-        if (!disposed) void prepareSectionAssets("hero");
-      });
-    }
   } catch (error) {
     console.warn('Initial section unavailable', error);
     window.dispatchEvent(new Event('site-load-error'));
@@ -390,7 +401,7 @@ onUnmounted(() => {
   <GlassNav />
   <FloatingBurger class="floating-burger" />
   <main ref="pages" class="pages" @scroll.passive="onDocumentScroll">
-    <section v-for="id in sections" :key="id" :id="id" class="screen section" :style="placeholderStyle(id)">
+    <section v-for="id in sections" :key="id" :id="id" :data-entry="id === initialId ? 'true' : undefined" class="screen section" :style="placeholderStyle(id)">
       <component :is="loaded[id]" v-if="loaded[id]" v-bind="id === 'about' ? { data: ABOUT } : id === 'hero' ? { openConsultation } : {}" />
     </section>
   </main>
@@ -419,6 +430,13 @@ body {
   scroll-snap-type: none;
   scroll-padding-top: var(--header-h);
   scroll-padding-bottom: 1px;
+}
+
+/* Entry artwork is decoded behind the loader and revealed already sharp.
+   Other sections retain their progressive transitions. */
+.screen[data-entry] [data-progressive-media],
+.screen[data-entry] [data-progressive-media] * {
+  transition: none !important;
 }
 
 .screen {

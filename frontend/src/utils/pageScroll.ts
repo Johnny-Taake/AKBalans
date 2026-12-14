@@ -29,5 +29,7 @@ export function getPagePreloadMargin(): string {
   // IntersectionObserver percentages use root WIDTH, even on the vertical
   // axis. Pixel margins give portrait phones a real two-screen head start.
   const height = getPageScroller()?.clientHeight || window.innerHeight;
-  return `${height}px 0px ${height * 2}px 0px`;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  const conservative = connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType || '');
+  return conservative ? `0px 0px ${Math.round(height * .5)}px 0px` : `${height}px 0px ${height * 2}px 0px`;
 }

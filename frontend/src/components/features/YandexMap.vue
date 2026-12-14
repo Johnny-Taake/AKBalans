@@ -5,6 +5,7 @@
 </template>
 
 <script setup lang="ts">
+import { useNearbyMedia } from '@/composables/useNearbyMedia'
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import { OFFICELOCATION, CONTACTS, ORG_URL } from '@/assets/data/content'
 import type { MapProps, YandexMapsAPI } from '@/types'
@@ -116,6 +117,7 @@ const enableDesktopScrollZoom = () => {
 const onResize = () => { calculateHeight(); fit() }
 
 const initMap = async () => {
+  if (mapInstance || destroyed) return
   if (!apiKey) { console.error('Missing VITE_YANDEX_MAP_API_KEY'); return }
   try {
     const ymaps = await loadYMapsOnce(apiKey)
@@ -145,11 +147,14 @@ const initMap = async () => {
 
     if (props.openBalloon) placemark.balloon.open()
 
-    setTimeout(fit, 0)
+    fit()
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   } catch (e) {
     console.error('Map init error:', e)
   }
 }
+
+useNearbyMedia(wrapRef, initMap)
 
 onMounted(() => {
   calculateHeight()
@@ -164,8 +169,6 @@ onMounted(() => {
     pointerMql = window.matchMedia('(pointer:fine)')
       ; (pointerMql.addEventListener ?? pointerMql.addListener).call(pointerMql, 'change', enableDesktopScrollZoom as any)
   }
-
-  initMap()
 })
 
 onUnmounted(() => {

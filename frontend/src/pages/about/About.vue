@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProgressiveBackground from "@/components/ui/ProgressiveBackground.vue";
+import previews from "@/assets/previews/placeholders.json";
 import type { About } from "@/types";
 import AnimatedAboutLogo from "@/components/ui/AnimatedAboutLogo.vue";
 import backgroundImage from "@/assets/images/background-texture.webp";
@@ -8,7 +10,8 @@ defineProps<{ data: About }>();
 
 <template>
   <main class="aboutpage">
-    <section class="about" :style="{ backgroundImage: `url(${backgroundImage})` }">
+    <section class="about">
+      <ProgressiveBackground :src="backgroundImage" :preview="previews.texture" class="about__background" />
       <div class="about__topline" aria-hidden="true"></div>
 
       <div class="about__inner">
@@ -45,7 +48,9 @@ defineProps<{ data: About }>();
 </template>
 
 <style scoped>
+.about__background { z-index: -1; }
 .about {
+  isolation: isolate;
   --about-line: rgba(0, 0, 0, 0.08);
   --header-h: var(--app-header-h, 80px);
   position: relative;

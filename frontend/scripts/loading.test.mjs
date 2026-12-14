@@ -49,3 +49,33 @@ test('inline recovery works without downloading any application JavaScript', () 
   retry.dispatchEvent(new Event('click')); assert.equal(reloads, 1);
   window.dispatchEvent(new Event('site-ready')); assert.equal(cleared, true);
 });
+
+test('font CSS waits for load and accepts cached cross-origin sheets without reading rules', async () => {
+  const { waitForFontStylesheet } = await import('../src/utils/loading.ts');
+  const link = new Link(); link.dataset = {};
+  let resolved = false;
+  const ready = waitForFontStylesheet(link, 100).then(() => { resolved = true; });
+  await Promise.resolve();
+  assert.equal(resolved, false);
+  link.dispatchEvent(new Event('load'));
+  await ready;
+  assert.equal(link.media, 'all');
+  const cached = new Link(); cached.dataset = {};
+  cached.sheet = { get cssRules() { throw new Error('Cross-origin access denied'); } };
+  await waitForFontStylesheet(cached, 20);
+  assert.equal(cached.media, 'all');
+});
+test('failed and stalled font CSS stays disabled so it cannot swap visible fonts later', async () => {
+  const { waitForFontStylesheet } = await import('../src/utils/loading.ts');
+  for (const failed of [true, false]) {
+    const link = new Link(); link.dataset = {}; link.onload = () => { link.media = 'all'; };
+    const ready = waitForFontStylesheet(link, 5);
+    if (failed) link.dispatchEvent(new Event('error'));
+    await ready;
+    assert.equal(link.disabled, true);
+    assert.equal(link.onload, null);
+    assert.equal(link.media, 'not all');
+    link.dispatchEvent(new Event('load'));
+    assert.equal(link.media, 'not all');
+  }
+});

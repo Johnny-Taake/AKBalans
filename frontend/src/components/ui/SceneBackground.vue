@@ -1,5 +1,6 @@
 <template>
-  <div ref="host" class="scene-background" :style="{ backgroundImage: `url(${fallback})` }" :data-water-mode="recorded ? 'recorded' : 'live'" :data-water-reason="reason" aria-hidden="true">
+  <div ref="host" class="scene-background" data-progressive-media :data-water-mode="recorded ? 'recorded' : 'live'" :data-water-reason="reason" aria-hidden="true">
+    <ProgressiveBackground :src="fallback" :preview="previews.water" />
     <canvas ref="canvas" :style="{ visibility: ready && !failed && !recorded ? 'visible' : 'hidden' }" />
     <!-- Archived poster technique (disabled): add poster?: string to props.
     <img v-if="poster && !ready" class="scene-poster" :src="poster" alt="" fetchpriority="high" decoding="sync" />
@@ -8,13 +9,15 @@
 </template>
 
 <script setup lang="ts">
-import { getPageObserverRoot, getPagePreloadMargin } from '@/utils/pageScroll';
+import ProgressiveBackground from './ProgressiveBackground.vue';
+import previews from '@/assets/previews/placeholders.json';
+import { useNearbyMedia } from '@/composables/useNearbyMedia';
 import { inject, onMounted, onBeforeUnmount, ref } from 'vue';
 import { chooseWaterMode } from '@/animations/water-capability';
 import { waterPreviewMode } from '@/animations/water-preview';
 import type { AnimationScene } from '@/animations/types';
 
-const props = defineProps<{ kind: 'water'; fallback: string }>();
+defineProps<{ kind: 'water'; fallback: string }>();
 const host = ref<HTMLDivElement>();
 const canvas = ref<HTMLCanvasElement>();
 const failed = ref(false);
@@ -24,7 +27,6 @@ const reason = ref('');
 const previewMode = inject(waterPreviewMode, undefined);
 let scene: AnimationScene | undefined;
 let intersection: IntersectionObserver | undefined;
-let preparation: IntersectionObserver | undefined;
 let resize: ResizeObserver | undefined;
 let disposed = false;
 let visible = false;
@@ -120,6 +122,7 @@ function contextLost(event: Event) {
   event.preventDefault();
   void startRecording('context-lost');
 }
+useNearbyMedia(host, initialize);
 onMounted(() => {
   intersection = new IntersectionObserver(([entry]) => {
     visible = !!entry?.isIntersecting;
@@ -127,22 +130,13 @@ onMounted(() => {
     sync();
   });
   intersection.observe(host.value!);
-  if (props.kind === 'water') {
-    preparation = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        preparation?.disconnect();
-        void initialize();
-      }
-    }, { root: getPageObserverRoot(), rootMargin: getPagePreloadMargin() });
-    preparation.observe(host.value!);
-  }
   canvas.value?.addEventListener('webglcontextlost', contextLost);
   window.addEventListener('site-ready', sync);
   document.addEventListener('visibilitychange', sync);
   motion.addEventListener('change', sync);
 });
 onBeforeUnmount(() => {
-  disposed = true;stop();intersection?.disconnect();preparation?.disconnect();resize?.disconnect();
+  disposed = true;stop();intersection?.disconnect();resize?.disconnect();
   canvas.value?.removeEventListener('webglcontextlost', contextLost);
   window.removeEventListener('site-ready', sync);
   document.removeEventListener('visibilitychange', sync);
@@ -153,7 +147,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .scene-background { position: absolute; inset: 0; width: 100%; height: 100%; background-size: cover; background-position: center; pointer-events: none; }
-canvas { display: block; width: 100%; height: 100%; }
+canvas { position: relative; display: block; width: 100%; height: 100%; }
 /* Archived poster styling (disabled):
 .scene-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 */
