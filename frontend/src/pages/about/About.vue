@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted, onBeforeUnmount, ref } from "vue";
 import ProgressiveBackground from "@/components/ui/ProgressiveBackground.vue";
 import previews from "@/assets/previews/placeholders.json";
 import type { About } from "@/types";
@@ -6,11 +7,85 @@ import AnimatedAboutLogo from "@/components/ui/AnimatedAboutLogo.vue";
 import backgroundImage from "@/assets/images/background-texture.webp";
 
 defineProps<{ data: About }>();
+
+const section = ref<HTMLElement>();
+const separateStats = ref(false);
+let layoutFrame = 0;
+let layoutObserver: ResizeObserver | undefined;
+
+function measureLayout() {
+  layoutFrame = 0;
+  const host = section.value;
+  if (!host) return;
+  if (!matchMedia('(min-width: 1051px)').matches) {
+    separateStats.value = false;
+    return;
+  }
+  const left = host.querySelector<HTMLElement>('.about__left')!;
+  const text = host.querySelector<HTMLElement>('.about__text')!;
+  const stats = host.querySelector<HTMLElement>('.about__stats')!;
+  const title = host.querySelector<HTMLElement>('.about__title')!;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const paragraphsHeight = [...text.children].reduce((sum, p) => sum + p.getBoundingClientRect().height, 0);
+  const paragraphGaps = Math.max(0, text.children.length - 1);
+  // Measure intrinsic paragraph heights, independent of distributed spacing.
+  const leftStyle = getComputedStyle(left);
+  const copyHeight = parseFloat(leftStyle.paddingTop) + title.getBoundingClientRect().height
+    + 2 * rem + paragraphsHeight
+    + paragraphGaps * 1.375 * rem
+    + parseFloat(leftStyle.paddingBottom);
+  const viewportHeight = parseFloat(getComputedStyle(host).minHeight);
+  const nextSeparate = copyHeight + stats.getBoundingClientRect().height > viewportHeight + 1;
+  if (separateStats.value !== nextSeparate) {
+    separateStats.value = nextSeparate;
+    scheduleLayout();
+    return;
+  }
+  if (nextSeparate) {
+    const artwork = host.querySelector<SVGSVGElement>('.about__image')!;
+    // SVG's visible triangle ends at y=1435 within the square 1600 viewBox.
+    const rect = artwork.getBoundingClientRect();
+    const renderedSize = Math.min(rect.width, rect.height);
+    const artworkBottom = rect.top + (rect.height - renderedSize) / 2 + renderedSize * 1435 / 1600;
+    // Fill toward the artwork only while paragraph spacing remains comparable
+    // to the neighbouring Advantages section (at most 2rem per gap).
+    const height = Math.min(paragraphsHeight + paragraphGaps * 2 * rem,
+      Math.max(0, artworkBottom - text.getBoundingClientRect().top));
+    host.style.setProperty('--about-copy-height', `${height}px`);
+    // The full-screen row includes empty space below the centred artwork.
+    // Remove that extra tail before applying the statistics' symmetric padding.
+    const contentBottom = Math.max(artworkBottom, text.getBoundingClientRect().bottom);
+    const unusedTail = Math.max(0, left.getBoundingClientRect().bottom - contentBottom);
+    host.style.setProperty('--about-stats-overlap', `${unusedTail}px`);
+  } else {
+    host.style.removeProperty('--about-copy-height');
+    host.style.removeProperty('--about-stats-overlap');
+  }
+}
+
+function scheduleLayout() {
+  if (!layoutFrame) layoutFrame = requestAnimationFrame(measureLayout);
+}
+
+onMounted(() => {
+  layoutObserver = new ResizeObserver(scheduleLayout);
+  section.value?.querySelectorAll('.about__title, .about__text, .about__stats, .about__image')
+    .forEach(el => layoutObserver!.observe(el));
+  window.addEventListener('resize', scheduleLayout);
+  document.fonts.addEventListener('loadingdone', scheduleLayout);
+  scheduleLayout();
+});
+onBeforeUnmount(() => {
+  cancelAnimationFrame(layoutFrame);
+  layoutObserver?.disconnect();
+  window.removeEventListener('resize', scheduleLayout);
+  document.fonts.removeEventListener('loadingdone', scheduleLayout);
+});
 </script>
 
 <template>
   <main class="aboutpage">
-    <section class="about">
+    <section ref="section" class="about" :class="{ 'about--separate-stats': separateStats }">
       <ProgressiveBackground :src="backgroundImage" :preview="previews.texture" class="about__background" />
       <div class="about__topline" aria-hidden="true"></div>
 
@@ -203,7 +278,7 @@ defineProps<{ data: About }>();
   font-weight: 500;
 }
 
-@media (max-width: 1050px) {
+@media (width < 1051px) {
   .about {
     height: auto;
   }
@@ -267,12 +342,57 @@ defineProps<{ data: About }>();
   }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1051px) {
+  .about {
+    min-height: var(--section-viewport-height, 100svh);
+  }
+
+  .about__inner {
+    grid-template-rows: minmax(min-content, 1fr) auto;
+  }
+
   .about__right {
     align-self: center;
   }
+
+  /* Text sets the natural minimum: short windows scroll the whole section
+     instead of clipping copy or adding an inner scrollbar. */
+  .about__left {
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .about__text {
+    overflow: visible;
+  }
+
   .about__image {
+    /* Reserve 13rem for the statistics (values, labels and padding), plus
+       the illustration's 3rem top inset. The artwork can yield to the copy. */
+    max-height: min(35rem, max(12rem, calc(var(--section-viewport-height, 100svh) - 16rem)));
+  }
+
+  .about--separate-stats .about__inner {
+    grid-template-rows: minmax(var(--section-viewport-height, 100svh), max-content) auto;
+  }
+
+  .about--separate-stats .about__image {
     max-height: 35rem;
+  }
+
+  .about--separate-stats .about__stats {
+    margin-top: calc(-1 * var(--about-stats-overlap, 0px));
+  }
+
+  .about--separate-stats .about__title {
+    margin-bottom: 1.5rem;
+  }
+
+  .about--separate-stats .about__text {
+    gap: 0.75rem;
+    min-height: var(--about-copy-height, 0px);
+    grid-auto-rows: max-content;
+    align-content: space-between;
   }
 }
 

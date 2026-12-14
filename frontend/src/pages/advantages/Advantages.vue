@@ -205,6 +205,18 @@ onBeforeUnmount(() => {
 /* Match About's 40px/20px desktop copy insets and 22px paragraph rhythm.
    The heading gap, footer space, fonts and 40/60 split stay unchanged. */
 @media (min-width: 1051px) {
+  .advantages__list {
+    row-gap: 1.75rem;
+  }
+
+  .advantages__item .text-md {
+    font-size: calc(var(--text-md) * 1.04);
+  }
+
+  .advantages__item .text-lg {
+    font-size: calc(var(--text-lg) * 1.04);
+  }
+
   .advantages--fit .advantages__panel { padding-right: 0; }
   .advantages--fit .advantages__inner {
     margin-left: 0;

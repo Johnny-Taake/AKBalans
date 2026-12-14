@@ -1,5 +1,13 @@
 import { getPageSeo, siteOrigin } from './seo.ts';
 
+// Firefox mobile may reveal its toolbar on History API URL changes. There is
+// no toolbar-visibility API; suppress only passive scroll writes in this family.
+// Explicit links, entry normalization and back/forward still update normally.
+export function allowsScrollUrlUpdates(userAgent: string) {
+  return !(/FxiOS\//.test(userAgent)
+    || (/Android/.test(userAgent) && /Firefox\//.test(userAgent)));
+}
+
 export function sectionPath(id: string) {
   return id === 'home' ? '/' : `/${id}`;
 }

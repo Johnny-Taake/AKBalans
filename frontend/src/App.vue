@@ -12,7 +12,7 @@ import { prepareSectionAssets } from "@/utils/sectionAssets";
 import { withTimeout, waitForPageFonts } from "@/utils/loading";
 import { installEntryAnchor } from "@/utils/entryAnchor";
 
-import { updateSectionUrl } from "@/utils/sectionUrl";
+import { updateSectionUrl, allowsScrollUrlUpdates } from "@/utils/sectionUrl";
 
 const pages = ref<HTMLElement | null>(null);
 const entryRoute = resolveEntryRoute(location.pathname, location.hash) || { section: 'home', consultation: false };
@@ -50,11 +50,20 @@ try {
 if (saved?.id !== entryRoute.section || location.hash) saved = undefined;
 const initialId = entryRoute.section;
 let savePositionTimer = 0;
+let visibleUrlFrame = 0;
+let visibleUrlSection: string | undefined;
+const scrollUrlUpdates = allowsScrollUrlUpdates(navigator.userAgent);
 function onDocumentScroll() {
   // Avoid synchronous storage writes and measuring every section on each
   // momentum frame. pagehide still saves immediately when leaving the page.
   window.clearTimeout(savePositionTimer);
-  savePositionTimer = window.setTimeout(() => { saveScrollPosition(); syncVisibleUrl(); }, 180);
+  savePositionTimer = window.setTimeout(saveScrollPosition, 180);
+  if (scrollUrlUpdates && !visibleUrlFrame) {
+    visibleUrlFrame = requestAnimationFrame(() => {
+      visibleUrlFrame = 0;
+      syncVisibleUrl();
+    });
+  }
 }
 let restoringHistory = false;
 let historyRestoreRevision = 0;
@@ -73,6 +82,8 @@ function syncVisibleUrl() {
   // A smooth jump passes intermediate sections. Keep its destination URL.
   if (navigationTarget && section.id !== navigationTarget) return;
   navigationTarget = undefined;
+  if (visibleUrlSection === section.id) return;
+  visibleUrlSection = section.id;
   updateSectionUrl(section.id);
 }
 async function restoreHistory() {
@@ -86,12 +97,13 @@ async function restoreHistory() {
     await navigation;
     if (request !== getSectionNavigationState().request) return;
     updateSectionUrl(route.section);
+    visibleUrlSection = route.section;
     openConsultation.value = route.consultation;
   } catch (error) { console.warn('History navigation failed', error); }
   finally { if (revision === historyRestoreRevision) { restoringHistory = false; navigationTarget = undefined; } }
 }
 function releaseNavigationTarget() { navigationTarget = undefined; }
-setSectionCommit(id => { navigationTarget = id; updateSectionUrl(id, 'push'); });
+setSectionCommit(id => { navigationTarget = id; visibleUrlSection = id; updateSectionUrl(id, 'push'); });
 
 function currentSection() {
   const container = pages.value;
@@ -376,6 +388,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.clearTimeout(savePositionTimer);
+  cancelAnimationFrame(visibleUrlFrame);
   if (usesDocumentScroll) {
     window.removeEventListener('scroll', onDocumentScroll);
   }
