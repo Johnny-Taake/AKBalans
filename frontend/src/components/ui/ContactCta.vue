@@ -440,13 +440,13 @@ onBeforeUnmount(() => {
   z-index: 1000;
   display: grid;
   place-items: center;
-  padding: clamp(12px, 4vw, 24px);
+  padding: clamp(0.75rem, 4vw, 1.5rem);
   background: var(--c-backdrop);
   overscroll-behavior: contain;
 }
 
 .modal {
-  width: min(640px, 92vw);
+  width: min(40rem, 92vw);
   max-height: 92svh;
   display: flex;
   flex-direction: column;
@@ -454,17 +454,17 @@ onBeforeUnmount(() => {
 
   background: var(--c-modal-bg);
   border: 1px solid var(--c-modal-border);
-  border-radius: 24px;
-  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-radius: 1.5rem;
+  box-shadow: 0 1.5625rem 4.375rem rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(1.25rem) saturate(140%);
+  -webkit-backdrop-filter: blur(1.25rem) saturate(140%);
   animation: modalSlideIn 0.3s ease-out;
 }
 
 @keyframes modalSlideIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(-20px);
+    transform: scale(0.95) translateY(-1.25rem);
   }
   to {
     opacity: 1;
@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 18px;
+  padding: 0.75rem 1.125rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.35);
   flex: 0 0 auto;
 }
@@ -492,29 +492,29 @@ onBeforeUnmount(() => {
 .form {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 16px 18px 18px;
+  padding: 1rem 1.125rem 1.125rem;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   scroll-behavior: smooth;
-  scroll-padding-top: 18px;
+  scroll-padding-top: 1.125rem;
 }
 
 .modal__footer {
   display: flex;
   justify-content: center;
-  gap: 12px;
-  padding: 14px 18px max(18px, env(safe-area-inset-bottom));
+  gap: 0.75rem;
+  padding: 0.875rem 1.125rem max(1.125rem, env(safe-area-inset-bottom));
   margin-top: 0;
   flex: 0 0 auto;
 }
 .modal__footer .btn {
-  min-width: 180px;
-  height: 46px;
+  min-width: 11.25rem;
+  height: 2.875rem;
 }
 
 .spinner {
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   border-radius: 50%;
   border: 2px solid currentColor;
   border-right-color: transparent;
@@ -530,9 +530,9 @@ onBeforeUnmount(() => {
 
 .form__row {
   display: grid;
-  gap: 8px;
-  margin-bottom: 14px;
-  scroll-margin-top: 18px;
+  gap: 0.5rem;
+  margin-bottom: 0.875rem;
+  scroll-margin-top: 1.125rem;
 }
 
 .form__label {
@@ -554,10 +554,10 @@ onBeforeUnmount(() => {
 .input,
 .textarea {
   width: 100%;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   border: 1px solid var(--c-input-border);
   background: rgba(255, 255, 255, 0.9);
-  padding: 12px 14px;
+  padding: 0.75rem 0.875rem;
   font-size: var(--text-sm);
   color: var(--black);
   transition: all 0.2s ease;
@@ -583,10 +583,10 @@ onBeforeUnmount(() => {
 .checkbox {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  margin-bottom: 8px;
-  padding: 12px;
-  border-radius: 12px;
+  gap: 0.625rem;
+  margin-bottom: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
   transition: background 0.2s ease;
   cursor: pointer;
 }
@@ -601,8 +601,8 @@ onBeforeUnmount(() => {
 }
 .checkbox input[type="checkbox"] {
   margin-top: 2px;
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   cursor: pointer;
   accent-color: var(--c-check-accent);
 }
@@ -620,10 +620,10 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 0.5rem;
   border: 0;
-  border-radius: 999px;
-  padding: 12px 20px;
+  border-radius: 62.4375rem;
+  padding: 0.75rem 1.25rem;
   font-size: var(--text-xs);
   cursor: pointer;
   transition:
@@ -649,26 +649,26 @@ onBeforeUnmount(() => {
   );
   color: var(--c-btn-text);
   font-weight: 500;
-  padding: 13px 28px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  padding: 0.8125rem 1.75rem;
+  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.3);
 }
 .btn--primary:hover:not(:disabled) {
   transform: var(--btn-hover-transform);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0.75rem 1.75rem rgba(0, 0, 0, 0.4);
 }
 .btn--primary:active:not(:disabled) {
   transform: var(--btn-active-transform);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 6px 1rem rgba(0, 0, 0, 0.3);
 }
 
 .btn--primary.btn--ready {
   background: #fff;
   color: #111;
   border: 1px solid rgba(0, 0, 0, 0.15);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 0.625rem 1.5rem rgba(0, 0, 0, 0.22);
 }
 .btn--primary.btn--ready:hover:not(:disabled) {
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 0.875rem 1.875rem rgba(0, 0, 0, 0.28);
 }
 
 .btn--primary.btn--disabled {
@@ -692,8 +692,8 @@ onBeforeUnmount(() => {
   background: var(--open-bg) !important;
   color: var(--open-text) !important;
 
-  padding-block: clamp(15px, 1.35vw, 20px);
-  padding-inline: clamp(28px, 2.6vw, 40px);
+  padding-block: clamp(0.9375rem, 1.35vw, 1.25rem);
+  padding-inline: clamp(1.75rem, 2.6vw, 2.5rem);
   min-height: unset;
 
   line-height: 1.05;
@@ -748,16 +748,16 @@ onBeforeUnmount(() => {
 @media (max-width: 420px) {
   .contact-cta > .open-cta {
     font-size: var(--text-sm);
-    padding-block: 12px;
-    padding-inline: 18px;
-    min-height: 36px;
+    padding-block: 0.75rem;
+    padding-inline: 1.125rem;
+    min-height: 2.25rem;
   }
 }
 
 .server-msg {
-  margin-top: 16px;
-  padding: 12px 16px;
-  border-radius: 10px;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.625rem;
   font-size: var(--text-sm);
   text-align: center;
 }
@@ -775,9 +775,9 @@ onBeforeUnmount(() => {
 
 @media (max-width: 640px) {
   .modal {
-    border-radius: 18px;
+    border-radius: 1.125rem;
     width: 94vw;
-    max-height: calc(100svh - 12px);
+    max-height: calc(100svh - 0.75rem);
   }
   .input,
   .textarea {
@@ -785,16 +785,16 @@ onBeforeUnmount(() => {
   }
 
   .modal__footer {
-    --gap: 10px;
-    padding: 14px clamp(16px, 5vw, 24px) max(18px, env(safe-area-inset-bottom));
+    --gap: 0.625rem;
+    padding: 0.875rem clamp(1rem, 5vw, 1.5rem) max(1.125rem, env(safe-area-inset-bottom));
     gap: var(--gap);
     flex-wrap: wrap;
   }
   .modal__footer .btn {
     min-width: 0;
     flex: 1 1 calc(50% - var(--gap) / 2);
-    height: 40px;
-    padding: 0 14px;
+    height: 2.5rem;
+    padding: 0 0.875rem;
     font-size: var(--text-sm);
   }
 }
@@ -807,7 +807,7 @@ onBeforeUnmount(() => {
 @keyframes cta-pop-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(0.5rem) scale(0.98);
     filter: saturate(0.9);
   }
   to {

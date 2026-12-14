@@ -20,7 +20,7 @@
     >
       <div class="home-intro flex flex-col gap-4 items-center lg:items-end">
         <h1
-          class="max-w-[95%] sm:max-w-[600px] md:max-w-[700px] text-center lg:text-right font-serif leading-tight mt-40 lg:mt-20 mb-44 lg:mb-48"
+          class="max-w-[95%] sm:max-w-[37.5rem] md:max-w-[43.75rem] text-center lg:text-right font-serif leading-tight mt-40 lg:mt-20 mb-44 lg:mb-48"
         >
           <span class="block">ПОРЯДОК В ЦИФРАХ,</span>
           <span class="block home-business-phrase">РАВНОВЕСИЕ В БИЗНЕСЕ</span>
@@ -60,10 +60,10 @@ const baseUrl = import.meta.env.VITE_APP_API_BASE_URL;
 
 <style scoped>
 section[aria-label="Home"] {
-  --home-layout-height: max(520px, 100svh);
+  --home-layout-height: max(32.5rem, 100svh);
   --home-top: calc(var(--home-layout-height) * 0.31);
   /* Match the vertical composition without lifting labels on wider screens. */
-  --home-bottom: calc(clamp(20px, 5.5svh, 48px) + env(safe-area-inset-bottom, 0px));
+  --home-bottom: calc(clamp(1.25rem, 5.5svh, 3rem) + env(safe-area-inset-bottom, 0px));
   min-height: var(--home-layout-height);
   position: relative;
 }
@@ -75,7 +75,7 @@ section[aria-label="Home"] {
 /* The section itself reserves the full screen, so the following section
    cannot appear beneath a merely oversized background. */
 :global(html.safari-document-scroll .homepage) {
-  min-height: max(520px, 100lvh);
+  min-height: max(32.5rem, 100lvh);
   background-color: var(--intro-background);
 }
 
@@ -89,28 +89,28 @@ section[aria-label="Home"] {
    and every other browser on their existing small-viewport composition. */
 @media (max-width: 767px) {
   .homepage.homepage--expanded-safari {
-    --home-layout-height: max(520px, 100lvh);
-    --home-bottom: calc(clamp(20px, 5.5lvh, 48px) + env(safe-area-inset-bottom, 0px));
+    --home-layout-height: max(32.5rem, 100lvh);
+    --home-bottom: calc(clamp(1.25rem, 5.5lvh, 3rem) + env(safe-area-inset-bottom, 0px));
   }
 
   :global(html.safari-document-scroll .homepage.homepage--expanded-safari > .home-container) {
-    min-height: max(520px, 100lvh);
-    grid-template-rows: minmax(min-content, calc(var(--home-layout-height) * 0.32)) minmax(96px, 1fr) auto;
+    min-height: max(32.5rem, 100lvh);
+    grid-template-rows: minmax(min-content, calc(var(--home-layout-height) * 0.32)) minmax(6rem, 1fr) auto;
   }
 }
 
 
 h1 {
   font-weight: 100;
-  font-size: clamp(20px, calc(10px + 3.7vw), 48px);
+  font-size: clamp(1.25rem, calc(0.625rem + 3.7vw), 3rem);
 }
 
 /* Use continuous sizes across the CTA's 420px and heading's tablet
    breakpoints, including padding so the button does not jump either. */
 .button__cta :deep(.contact-cta > .open-cta) {
-  font-size: clamp(14px, calc(11.273px + 0.8523vw), 22px);
-  padding-block: clamp(11px, calc(8px + 0.9375vw), 20px);
-  padding-inline: clamp(16px, calc(5px + 3.4375vw), 40px);
+  font-size: clamp(0.875rem, calc(0.704562rem + 0.8523vw), 1.375rem);
+  padding-block: clamp(0.6875rem, calc(0.5rem + 0.9375vw), 1.25rem);
+  padding-inline: clamp(1rem, calc(5px + 3.4375vw), 2.5rem);
 }
 
 .home-business-phrase {
@@ -122,13 +122,13 @@ h1 {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: clamp(4px, 1.5vw, 12px);
+  gap: clamp(4px, 1.5vw, 0.75rem);
   color: rgba(255, 255, 255, 0.65);
   cursor: default;
 }
 
 .home-bottom .tag {
-  font-size: clamp(var(--text-xs), calc(12px + 0.625vw), 20px);
+  font-size: clamp(var(--text-xs), calc(0.75rem + 0.625vw), 1.25rem);
   white-space: nowrap;
   flex-shrink: 0;
   font-weight: 300;
@@ -137,7 +137,7 @@ h1 {
 /* Keep the same vertical anchors when zoom crosses the layout breakpoint.
    Only horizontal alignment changes between centered and desktop layouts. */
 .home-container {
-  grid-template-rows: minmax(min-content, calc(var(--home-layout-height) * 0.32)) minmax(96px, 1fr) auto;
+  grid-template-rows: minmax(min-content, calc(var(--home-layout-height) * 0.32)) minmax(6rem, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
 }
 

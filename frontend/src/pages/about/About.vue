@@ -52,23 +52,23 @@ defineProps<{ data: About }>();
 .about {
   isolation: isolate;
   --about-line: rgba(0, 0, 0, 0.08);
-  --header-h: var(--app-header-h, 80px);
+  --header-h: var(--app-header-h, 5rem);
   position: relative;
   color: var(--black);
   overflow: hidden;
-  min-height: max(720px, var(--section-viewport-height, 100dvh));
+  min-height: max(45rem, var(--section-viewport-height, 100dvh));
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
 }
 
 .about__inner {
-  max-width: 1320px;
+  max-width: 82.5rem;
   margin: 0 auto;
   min-height: inherit;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: minmax(520px, 1fr) auto;
+  grid-template-rows: minmax(32.5rem, 1fr) auto;
   grid-template-areas: "left right" "stats stats";
   padding: 0;
 }
@@ -78,7 +78,7 @@ defineProps<{ data: About }>();
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  padding: 3rem 20px 0 40px;
+  padding: 3rem 1.25rem 0 2.5rem;
   min-height: 0;
   overflow: hidden;
 }
@@ -89,18 +89,18 @@ defineProps<{ data: About }>();
   align-items: flex-end;
   justify-content: center;
   align-self: end;
-  padding: 3rem 32px 0 5px;
+  padding: 3rem 2rem 0 5px;
   min-height: 0;
 }
 
 .about__stats {
   --stats-pad-block: var(--section-footer-space);
-  --pad-inline: clamp(12px, 4vw, 40px);
-  --gap: clamp(8px, 2.5vw, 24px);
+  --pad-inline: clamp(0.75rem, 4vw, 2.5rem);
+  --gap: clamp(0.5rem, 2.5vw, 1.5rem);
 
   grid-area: stats;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13.75rem, 1fr));
   align-items: center;
   justify-items: center;
   gap: var(--gap);
@@ -111,17 +111,17 @@ defineProps<{ data: About }>();
 
 @media (max-height: 800px) {
   .about__stats {
-    --gap: clamp(6px, 1.5vh, 16px);
+    --gap: clamp(6px, 1.5vh, 1rem);
   }
 
   .aboutstats__value {
-    font-size: clamp(36px, 5.5vw, 56px);
+    font-size: clamp(2.25rem, 5.5vw, 3.5rem);
   }
 }
 
 @media (min-width: 1600px) and (min-height: 900px) {
   .about__stats {
-    --gap: clamp(12px, 2vw, 20px);
+    --gap: clamp(0.75rem, 2vw, 1.25rem);
   }
 }
 
@@ -139,11 +139,11 @@ defineProps<{ data: About }>();
 
 .about__text {
   display: grid;
-  gap: 22px;
+  gap: 1.375rem;
   max-width: 62ch;
   color: var(--black);
   overflow-y: auto;
-  padding-right: 10px;
+  padding-right: 0.625rem;
 }
 
 .about__text :deep(p) {
@@ -175,7 +175,7 @@ defineProps<{ data: About }>();
   object-fit: contain;
   /* The SVG has 165 transparent units below its 1435-unit base.
      Exclude that empty strip from spacing without scaling the artwork. */
-  margin-bottom: max(-58px, -10.3125%);
+  margin-bottom: max(-3.625rem, -10.3125%);
   user-select: none;
   pointer-events: none;
 }
@@ -186,11 +186,11 @@ defineProps<{ data: About }>();
 
 .aboutstats__value {
   font-family: "Inter", sans-serif;
-  font-size: clamp(48px, 6vw, 72px);
+  font-size: clamp(3rem, 6vw, 4.5rem);
   line-height: 1;
   font-weight: 300;
   letter-spacing: 0.02em;
-  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
   color: var(--black);
 }
 
@@ -216,11 +216,11 @@ defineProps<{ data: About }>();
     grid-template-columns: 1fr;
     grid-template-rows: auto auto auto;
     grid-template-areas: "left" "right" "stats";
-    gap: 24px;
+    gap: 1.5rem;
   }
 
   .about__left {
-    padding: 24px 16px 0 16px;
+    padding: 1.5rem 1rem 0 1rem;
     overflow: visible;
   }
 
@@ -233,7 +233,7 @@ defineProps<{ data: About }>();
 
   .about__right {
     order: 2;
-    padding: 0 16px;
+    padding: 0 1rem;
     height: auto;
     align-self: auto;
     align-items: center;
@@ -241,13 +241,13 @@ defineProps<{ data: About }>();
 
   .about__image {
     margin-top: 0;
-    max-height: 300px;
-    margin-bottom: max(-31px, -10.3125%);
+    max-height: 18.75rem;
+    margin-bottom: max(-1.9375rem, -10.3125%);
   }
 
   .about__stats {
-    row-gap: 16px;
-    padding: 24px 16px;
+    row-gap: 1rem;
+    padding: 1.5rem 1rem;
     justify-items: stretch;
   }
 
@@ -257,7 +257,7 @@ defineProps<{ data: About }>();
   }
 
   .aboutstats__value {
-    font-size: 42px;
+    font-size: 2.625rem;
   }
 }
 
@@ -272,12 +272,8 @@ defineProps<{ data: About }>();
     align-self: center;
   }
   .about__image {
-    max-height: 560px;
+    max-height: 35rem;
   }
 }
-@media (min-width: 1920px) {
-  .about {
-    min-height: clamp(720px, var(--section-viewport-height, 100dvh), 1080px);
-  }
-}
+
 </style>

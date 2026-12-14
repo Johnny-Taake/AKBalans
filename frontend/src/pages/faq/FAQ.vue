@@ -158,7 +158,7 @@ const toggle = async (i: number) => {
 .faq__list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0.875rem;
 
   flex: 1 1 auto;
   min-height: 0;
@@ -167,29 +167,29 @@ const toggle = async (i: number) => {
   scroll-behavior: smooth;
 
   padding-bottom: var(--section-footer-space);
-  scroll-padding-bottom: 24px;
-  scroll-padding-top: var(--header-h, 16px);
+  scroll-padding-bottom: 1.5rem;
+  scroll-padding-top: var(--header-h, 1rem);
 }
 
 .faq__item {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   overflow: hidden;
   background: transparent;
 
-  scroll-margin-top: var(--header-h, 16px);
-  scroll-margin-bottom: 16px;
+  scroll-margin-top: var(--header-h, 1rem);
+  scroll-margin-bottom: 1rem;
 }
 
 .faq__q {
   display: grid;
   grid-template-columns: 1fr auto;
-  column-gap: 10px;
+  column-gap: 0.625rem;
   align-items: center;
   width: 100%;
-  padding: 14px 12px 14px 18px;
-  min-height: 56px;
+  padding: 0.875rem 0.75rem 0.875rem 1.125rem;
+  min-height: 3.5rem;
   text-align: left;
   border: 0;
   color: var(--white);
@@ -198,7 +198,7 @@ const toggle = async (i: number) => {
     linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(0, 0, 0, .02)),
     rgba(255, 255, 255, 0.02);
   box-shadow: inset 0 0 0 1px var(--chip-border);
-  border-radius: 12px;
+  border-radius: 0.75rem;
   transition: background-color .2s ease, box-shadow .2s ease;
 
   min-width: 0;
@@ -222,9 +222,9 @@ const toggle = async (i: number) => {
 
 .faq__toggle {
   position: relative;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 62.4375rem;
   box-shadow: inset 0 0 0 1px var(--chip-border);
   background: rgba(255, 255, 255, .10);
   transition: background-color .25s ease, transform .25s ease;
@@ -236,7 +236,7 @@ const toggle = async (i: number) => {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 12px;
+  width: 0.75rem;
   height: 2px;
   background: var(--white);
   border-radius: 2px;
@@ -265,7 +265,7 @@ const toggle = async (i: number) => {
 }
 
 .faq__answer {
-  padding: 10px 16px 16px;
+  padding: 0.625rem 1rem 1rem;
   font-size: var(--text-md);
   line-height: 1.6;
   color: var(--white);
@@ -274,7 +274,7 @@ const toggle = async (i: number) => {
 .faq__answer:focus-visible {
   outline: 2px solid rgba(255, 255, 255, .45);
   outline-offset: 4px;
-  border-radius: 10px;
+  border-radius: 0.625rem;
 }
 
 @media (max-width: 640px) {
@@ -283,7 +283,7 @@ const toggle = async (i: number) => {
   }
 
   .faq__q {
-    min-height: 52px;
+    min-height: 3.25rem;
   }
 
   .faq__qtext {

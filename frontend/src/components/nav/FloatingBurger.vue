@@ -102,7 +102,7 @@ const shouldShow = computed(() => {
   width: var(--burger-size);
   height: var(--burger-size);
   top: max(calc(var(--burger-center-y) - var(--burger-size) / 2), env(safe-area-inset-top));
-  right: max(clamp(1.5rem, calc(10vw - 72px), 3rem), calc((100vw - 1400px) / 2 + 3rem), env(safe-area-inset-right));
+  right: max(clamp(1.5rem, calc(10vw - 4.5rem), 3rem), calc((100vw - 87.5rem) / 2 + 3rem), env(safe-area-inset-right));
   transition: top 180ms ease-out, right 180ms ease-out,
     width 180ms ease-out, height 180ms ease-out,
     background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
@@ -114,7 +114,7 @@ const shouldShow = computed(() => {
 }
 
 .burger-button__icon {
-  width: max(20px, calc(var(--burger-size) * 0.4));
+  width: max(1.25rem, calc(var(--burger-size) * 0.4));
   gap: max(4px, calc(var(--burger-size) * 0.08));
   transition: width 180ms ease-out, gap 180ms ease-out;
 }

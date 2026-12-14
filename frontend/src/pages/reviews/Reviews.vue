@@ -80,10 +80,10 @@ const ariaLabel = computed(() =>
   len.value ? `Отзыв ${active.value + 1} из ${len.value}` : "Нет отзывов",
 );
 const cssVars = computed(() => ({
-  "--radius": "20px",
-  "--reviews-head": "clamp(72px, 10vh, 110px)",
+  "--radius": "1.25rem",
+  "--reviews-head": "clamp(4.5rem, 10vh, 6.875rem)",
   "--t": TRANSITION_MS + "ms",
-  "--pad-x": "clamp(26px, 5vw, 56px)",
+  "--pad-x": "clamp(1.625rem, 5vw, 3.5rem)",
 }));
 
 onMounted(start);
@@ -194,9 +194,9 @@ onUnmounted(stop);
 }
 
 .reviews {
-  min-height: calc(100svh - var(--header-h, 80px) - var(--reviews-head));
+  min-height: calc(100svh - var(--header-h, 5rem) - var(--reviews-head));
   min-height: calc(
-    var(--section-viewport-height, 100dvh) - var(--header-h, 80px) -
+    var(--section-viewport-height, 100dvh) - var(--header-h, 5rem) -
       var(--reviews-head)
   );
   display: flex;
@@ -216,7 +216,7 @@ onUnmounted(stop);
   grid-template-columns: minmax(0, 1fr);
   flex: 1 1 auto;
   min-height: 0;
-  margin-bottom: clamp(12px, 2.5vh, 20px);
+  margin-bottom: clamp(0.75rem, 2.5vh, 1.25rem);
 }
 
 .testimonial-card {
@@ -230,7 +230,7 @@ onUnmounted(stop);
     0 0 0 1px rgba(0, 0, 0, 0.02);
   display: flex;
   flex-direction: column;
-  padding: clamp(18px, 2.4vw, 28px) var(--pad-x);
+  padding: clamp(1.125rem, 2.4vw, 1.75rem) var(--pad-x);
 }
 
 .testimonial-body {
@@ -255,25 +255,25 @@ onUnmounted(stop);
 @media (min-width: 641px) {
   .testimonial-body {
     justify-content: center;
-    padding-inline: clamp(24px, 4vw, 64px);
+    padding-inline: clamp(1.5rem, 4vw, 4rem);
   }
 
   .testimonial-text {
-    flex: 0 1 clamp(520px, 72vw, 900px);
+    flex: 0 1 clamp(32.5rem, 72vw, 56.25rem);
     max-width: 100%;
   }
 
   .testimonial-footer {
     width: min(
-      calc(100% - 2 * clamp(24px, 4vw, 64px)),
-      clamp(520px, 72vw, 900px)
+      calc(100% - 2 * clamp(1.5rem, 4vw, 4rem)),
+      clamp(32.5rem, 72vw, 56.25rem)
     );
     align-self: center;
   }
 }
 
 .testimonial-footer {
-  margin-top: clamp(8px, 1vw, 12px);
+  margin-top: clamp(0.5rem, 1vw, 0.75rem);
   flex: 0 0 auto;
   text-align: left;
   font-size: var(--text-sm);
@@ -282,10 +282,10 @@ onUnmounted(stop);
 }
 
 .reviews {
-  --nav-inset-x: clamp(8px, calc(var(--pad-x) * 0.35), 20px);
+  --nav-inset-x: clamp(0.5rem, calc(var(--pad-x) * 0.35), 1.25rem);
 
-  --nav-w: clamp(26px, 1.7vw, 32px);
-  --nav-h: clamp(96px, 18vh, 144px);
+  --nav-w: clamp(1.625rem, 1.7vw, 2rem);
+  --nav-h: clamp(6rem, 18vh, 9rem);
 }
 
 .nav {
@@ -297,7 +297,7 @@ onUnmounted(stop);
 
   display: grid;
   place-items: center;
-  border-radius: 20px;
+  border-radius: 1.25rem;
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
   background-image: var(--glass-grad);
@@ -328,8 +328,8 @@ onUnmounted(stop);
 .nav::after {
   content: "";
   position: absolute;
-  inset: -12px -14px;
-  border-radius: 28px;
+  inset: -0.75rem -0.875rem;
+  border-radius: 1.75rem;
 }
 
 .nav:hover {
@@ -346,17 +346,17 @@ onUnmounted(stop);
   .testimonial-card {
     padding-left: max(
       var(--pad-x),
-      calc(var(--nav-inset-x) + var(--nav-w) + 12px)
+      calc(var(--nav-inset-x) + var(--nav-w) + 0.75rem)
     );
     padding-right: max(
       var(--pad-x),
-      calc(var(--nav-inset-x) + var(--nav-w) + 12px)
+      calc(var(--nav-inset-x) + var(--nav-w) + 0.75rem)
     );
   }
 
   /* Небольшой дополнительный отступ для текста и автора на мобильных. */
   .testimonial-body {
-    padding-inline: clamp(6px, 2vw, 12px);
+    padding-inline: clamp(6px, 2vw, 0.75rem);
   }
 
   .testimonial-text {
@@ -365,10 +365,10 @@ onUnmounted(stop);
 
   .testimonial-footer {
     /* Below the arrows, the signature can use part of their right gutter. */
-    width: calc(100% - clamp(6px, 2vw, 12px) + 24px);
+    width: calc(100% - clamp(6px, 2vw, 0.75rem) + 1.5rem);
     align-self: flex-start;
-    margin-left: clamp(6px, 2vw, 12px);
-    margin-right: -24px;
+    margin-left: clamp(6px, 2vw, 0.75rem);
+    margin-right: -1.5rem;
     font-size: var(--text-xs);
     text-wrap: wrap;
   }
@@ -384,7 +384,7 @@ onUnmounted(stop);
 
   .reviews {
     min-height: calc(
-      var(--section-viewport-height, 100dvh) - var(--header-h, 80px) -
+      var(--section-viewport-height, 100dvh) - var(--header-h, 5rem) -
         (var(--reviews-head) * 0.9)
     );
   }
@@ -394,11 +394,11 @@ onUnmounted(stop);
   .testimonial-card {
     padding-left: max(
       var(--pad-x),
-      calc(var(--nav-inset-x) + var(--nav-w) + 16px)
+      calc(var(--nav-inset-x) + var(--nav-w) + 1rem)
     );
     padding-right: max(
       var(--pad-x),
-      calc(var(--nav-inset-x) + var(--nav-w) + 16px)
+      calc(var(--nav-inset-x) + var(--nav-w) + 1rem)
     );
   }
 }
@@ -417,12 +417,12 @@ onUnmounted(stop);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 2.5vw, 28px);
-  padding-bottom: clamp(10px, 1.8vw, 22px);
+  gap: clamp(0.875rem, 2.5vw, 1.75rem);
+  padding-bottom: clamp(0.625rem, 1.8vw, 1.375rem);
 }
 .decor-line {
   height: 2px;
-  width: min(280px, 40vw);
+  width: min(17.5rem, 40vw);
   background: var(--black);
   border-radius: 2px;
   opacity: 0.95;
@@ -430,12 +430,12 @@ onUnmounted(stop);
 
 @media (max-width: 400px) {
   .decor-line {
-    width: min(100px, 60vw);
+    width: min(6.25rem, 60vw);
   }
 }
 
 .decor-quote {
-  width: clamp(40px, 7.5vw, 60px);
+  width: clamp(2.5rem, 7.5vw, 3.75rem);
   height: auto;
   color: var(--black);
   display: block;
@@ -456,14 +456,5 @@ onUnmounted(stop);
   opacity: 0;
   transform: translateY(-6px);
 }
-@media (min-width: 1920px) {
-  .reviews {
-    min-height: 0;
-  }
 
-  .card-frame {
-    flex: none;
-    min-height: 360px;
-  }
-}
 </style>

@@ -484,14 +484,7 @@ html.safari-document-scroll .pages {
   scroll-snap-type: none;
 }
 
-/* Keep content-driven sections compact on ultra-wide layout viewports. */
-@media (min-width: 1920px) {
-  #about.screen,
-  #advantages.screen,
-  #reviews.screen {
-    min-height: 0;
-  }
-}
+
 
 @supports (-webkit-touch-callout: none) {
   html {

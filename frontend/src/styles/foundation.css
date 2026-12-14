@@ -3,20 +3,20 @@
   --section-title-top: calc(3rem + env(safe-area-inset-top, 0px));
   --header-row-height: 5rem;
   --header-row-padding-top: 1rem;
-  --page-max: 1300px;
-  --section-footer-space: clamp(24px, 4vw, 48px);
-  --pad-x: clamp(16px, 4vw, 32px);
-  --content-max: 720px;
+  --page-max: 81.25rem;
+  --section-footer-space: clamp(1.5rem, 4vw, 3rem);
+  --pad-x: clamp(1rem, 4vw, 2rem);
+  --content-max: 45rem;
   --measure: 68ch;
 
-  --h1: clamp(38px, 5.2vw, 56px);
-  --h2: clamp(28px, 4.2vw, 40px);
-  --h3: clamp(22px, 3.2vw, 28px);
+  --h1: clamp(2.375rem, 5.2vw, 3.5rem);
+  --h2: clamp(1.75rem, 4.2vw, 2.5rem);
+  --h3: clamp(1.375rem, 3.2vw, 1.75rem);
 
-  --text-lg: clamp(20px, 2.1vw, 22px);
-  --text-md: clamp(18px, 1.8vw, 20px);
-  --text-sm: clamp(16px, 1.5vw, 20px);
-  --text-xs: clamp(14px, 1.2vw, 16px);
+  --text-lg: clamp(1.25rem, 2.1vw, 1.375rem);
+  --text-md: clamp(1.125rem, 1.8vw, 1.25rem);
+  --text-sm: clamp(1rem, 1.5vw, 1.25rem);
+  --text-xs: clamp(0.875rem, 1.2vw, 1rem);
 }
 
 html {
@@ -87,13 +87,13 @@ body {
 }
 
 .lead {
-  font-size: clamp(18px, 2.2vw, 22px);
+  font-size: clamp(1.125rem, 2.2vw, 1.375rem);
   line-height: 1.55;
   color: var(--c-text-strong);
 }
 
 .eyebrow {
-  font: 600 12px/1 var(--font-sans);
+  font: 600 0.75rem/1 var(--font-sans);
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--blue-primary);
@@ -104,12 +104,12 @@ body {
 }
 
 .caption {
-  font: 500 12px/1.4 var(--font-sans);
+  font: 500 0.75rem/1.4 var(--font-sans);
   color: var(--c-text-muted);
 }
 
 .title-wrap {
-  max-width: 660px;
+  max-width: 41.25rem;
 }
 
 .stack>*+* {
@@ -124,4 +124,13 @@ a {
 
 a:hover {
   opacity: .9;
+}
+
+/* Above the 1600px desktop composition, scale content and its spacing together.
+   CSS viewport width also covers desktop browser zoom-out. Keep smaller
+   screens on their existing scale and retain the user's default font size. */
+@media (min-width: 1600px) {
+  html {
+    font-size: calc(100% + (100vw - 1600px) / 100);
+  }
 }

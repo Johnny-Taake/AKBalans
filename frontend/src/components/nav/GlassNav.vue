@@ -100,20 +100,20 @@ a { color: inherit; text-decoration: none; }
   display: grid;
   place-items: center;
   z-index: 1000;
-  padding: clamp(12px, 4vw, 24px);
+  padding: clamp(0.75rem, 4vw, 1.5rem);
   overscroll-behavior: contain;
 }
 
 .modal {
-  width: min(400px, 92vw);
+  width: min(25rem, 92vw);
   max-height: 92svh;
   display: flex;
   flex-direction: column;
   background: var(--c-modal-bg);
   border: 1px solid var(--c-modal-border);
-  border-radius: 22px;
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-radius: 1.375rem;
+  backdrop-filter: blur(1.25rem) saturate(140%);
+  -webkit-backdrop-filter: blur(1.25rem) saturate(140%);
   overflow: hidden;
   animation: modalSlideIn 0.3s ease-out;
   box-shadow: none;
@@ -122,7 +122,7 @@ a { color: inherit; text-decoration: none; }
 @keyframes modalSlideIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(-20px);
+    transform: scale(0.95) translateY(-1.25rem);
   }
 
   to {
@@ -135,14 +135,14 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 24px;
+  padding: 0.875rem 1.5rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.35);
   flex: 0 0 auto;
 }
 
 .modal__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--c-text);
   text-align: center;
 }
@@ -152,14 +152,14 @@ a { color: inherit; text-decoration: none; }
   min-height: 0;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 24px 24px 28px;
+  padding: 1.5rem 1.5rem 1.75rem;
 }
 
 .modal__footer {
   display: flex;
-  gap: 12px;
+  gap: 0.75rem;
   justify-content: center;
-  padding: 14px 18px max(18px, env(safe-area-inset-bottom));
+  padding: 0.875rem 1.125rem max(1.125rem, env(safe-area-inset-bottom));
   flex: 0 0 auto;
   flex-wrap: nowrap;
 }
@@ -168,11 +168,11 @@ a { color: inherit; text-decoration: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 0.5rem;
   border: 0;
-  border-radius: 999px;
-  padding: 12px 20px;
-  font-size: 14px;
+  border-radius: 62.4375rem;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.875rem;
   cursor: pointer;
   transition:
     transform 0.15s ease,
@@ -186,24 +186,24 @@ a { color: inherit; text-decoration: none; }
 
 .menu {
   display: grid;
-  gap: 10px;
+  gap: 0.625rem;
   align-items: center;
   justify-items: center;
 }
 
 .modal.glass .menu .menu__btn {
   width: 84%;
-  max-width: 300px;
-  min-height: 46px;
+  max-width: 18.75rem;
+  min-height: 2.875rem;
   justify-content: center;
   font-size: var(--text-sm);
-  padding-block: 10px;
+  padding-block: 0.625rem;
   background: rgba(255, 255, 255, 0.45) !important;
   color: var(--c-text);
   border: 1px solid rgba(255, 255, 255, 0.45) !important;
-  backdrop-filter: blur(12px) saturate(160%);
-  -webkit-backdrop-filter: blur(12px) saturate(160%);
-  border-radius: 999px;
+  backdrop-filter: blur(0.75rem) saturate(160%);
+  -webkit-backdrop-filter: blur(0.75rem) saturate(160%);
+  border-radius: 62.4375rem;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 

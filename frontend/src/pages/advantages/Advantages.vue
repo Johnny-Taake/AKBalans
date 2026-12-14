@@ -75,8 +75,8 @@ onBeforeUnmount(() => {
   --header: #2b6a86;
   --fg: #141414;
 
-  --rhythm: clamp(18px, 2.4vw, 26px);
-  --content-max: 740px;
+  --rhythm: clamp(1.125rem, 2.4vw, 1.625rem);
+  --content-max: 46.25rem;
 
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -106,7 +106,7 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   background: center / cover no-repeat;
-  min-height: 320px;
+  min-height: 20rem;
 }
 
 .advantages__panel {
@@ -136,8 +136,8 @@ onBeforeUnmount(() => {
   grid-template-rows: auto 1fr;
   padding-top: var(--rhythm);
   padding-bottom: var(--section-footer-space);
-  padding-inline: clamp(20px, 3.2vw, 36px);
-  margin-left: clamp(8px, 2.2vw, 24px);
+  padding-inline: clamp(1.25rem, 3.2vw, 2.25rem);
+  margin-left: clamp(0.5rem, 2.2vw, 1.5rem);
   justify-items: start;
 }
 
@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
   row-gap: var(--rhythm);
   align-content: start;
   min-height: 0;
-  row-gap: clamp(12px, 2vw, 26px);
+  row-gap: clamp(0.75rem, 2vw, 1.625rem);
 }
 
 @media (max-width: 960px) {
@@ -173,8 +173,8 @@ onBeforeUnmount(() => {
 
   .advantages__inner {
     margin: 0 auto;
-    padding-inline: clamp(16px, 4vw, 24px);
-    --content-max: 720px;
+    padding-inline: clamp(1rem, 4vw, 1.5rem);
+    --content-max: 45rem;
   }
 
   .advantages__title {
@@ -201,35 +201,16 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (min-width: 1920px) {
-  .advantages {
-    max-width: 1920px;
-    margin-inline: auto;
-    min-height: min(var(--section-viewport-height, 100dvh), 1080px);
-  }
 
-  .advantages__inner {
-    height: auto;
-    grid-template-rows: auto auto;
-    align-content: start;
-  }
-
-  .advantages__list {
-    min-height: 0;
-    max-width: var(--content-max);
-    align-content: start;
-    row-gap: var(--rhythm);
-  }
-}
 /* Match About's 40px/20px desktop copy insets and 22px paragraph rhythm.
    The heading gap, footer space, fonts and 40/60 split stay unchanged. */
 @media (min-width: 1051px) {
   .advantages--fit .advantages__panel { padding-right: 0; }
   .advantages--fit .advantages__inner {
     margin-left: 0;
-    padding-inline: 40px 20px;
+    padding-inline: 2.5rem 1.25rem;
   }
-  .advantages--fit .advantages__list { row-gap: 22px; }
+  .advantages--fit .advantages__list { row-gap: 1.375rem; }
 }
 
 </style>

@@ -137,7 +137,7 @@ watch(isOpen, (now, prev) => {
 
 <style scoped>
 .services {
-  --tile-radius: clamp(16px, 2.2vw, 28px);
+  --tile-radius: clamp(1rem, 2.2vw, 1.75rem);
   --tile-border: 1px solid rgba(0, 0, 0, 0.06);
 
   --blue-700: #1f5e7f;
@@ -169,24 +169,24 @@ watch(isOpen, (now, prev) => {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(280px, 1fr));
-  gap: clamp(18px, 3vw, 36px);
+  grid-template-columns: repeat(3, minmax(17.5rem, 1fr));
+  gap: clamp(1.125rem, 3vw, 2.25rem);
 
-  width: min(1280px, 100%);
+  width: min(80rem, 100%);
   margin-inline: auto;
   margin-block: 0;
 }
 
 @media (max-width: 1000px) {
   .grid {
-    grid-template-columns: repeat(2, minmax(240px, 1fr));
+    grid-template-columns: repeat(2, minmax(15rem, 1fr));
   }
 }
 
 @media (max-width: 700px) {
   .grid {
     grid-template-columns: 1fr;
-    row-gap: 10px;
+    row-gap: 0.625rem;
     column-gap: 0;
     padding-block: 0;
     margin: 0;
@@ -197,24 +197,24 @@ watch(isOpen, (now, prev) => {
   }
 
   .card {
-    min-height: 64px;
-    padding-block: 14px;
-    padding-inline: 18px;
+    min-height: 4rem;
+    padding-block: 0.875rem;
+    padding-inline: 1.125rem;
   }
 
   .card .h3 {
-    font-size: clamp(14px, 4vw, 16px);
+    font-size: clamp(0.875rem, 4vw, 1rem);
   }
 }
 
 .cell {
   display: flex;
-  min-height: calc(140px - var(--card-height-reduction, 0px));
+  min-height: calc(8.75rem - var(--card-height-reduction, 0px));
 }
 
 .card {
   width: 100%;
-  min-height: calc(240px - var(--card-height-reduction, 0px));
+  min-height: calc(15rem - var(--card-height-reduction, 0px));
 
   display: flex;
   align-items: center;
@@ -224,7 +224,7 @@ watch(isOpen, (now, prev) => {
   border: var(--tile-border);
   border-radius: var(--tile-radius);
   background: var(--blue-700);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 0.625rem rgba(0, 0, 0, 0.06);
 
   transition: box-shadow 0.18s ease, background-color 0.18s ease, transform 0.1s ease;
   will-change: background-color;
@@ -232,14 +232,14 @@ watch(isOpen, (now, prev) => {
 
 @media (max-width: 700px) {
   .card {
-    min-height: calc(100px - var(--card-height-reduction, 0px));
+    min-height: calc(6.25rem - var(--card-height-reduction, 0px));
   }
 }
 
 @media (min-width: 701px) {
   .card {
-    padding-block: clamp(22px, 3.8vw, 44px);
-    padding-inline: clamp(18px, 3.2vw, 32px);
+    padding-block: clamp(1.375rem, 3.8vw, 2.75rem);
+    padding-inline: clamp(1.125rem, 3.2vw, 2rem);
   }
 }
 
@@ -249,7 +249,7 @@ watch(isOpen, (now, prev) => {
   font-family: "Evolventa", sans-serif;
   font-weight: 500;
   line-height: 1.2;
-  font-size: clamp(16px, 1.8vw, 22px);
+  font-size: clamp(1rem, 1.8vw, 1.375rem);
   letter-spacing: 0.02em;
 
   word-break: normal;
@@ -259,7 +259,7 @@ watch(isOpen, (now, prev) => {
 .card:hover,
 .card:focus-visible {
   background: var(--blue-650);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0.625rem 1.5rem rgba(0, 0, 0, 0.12);
   outline: none;
 }
 .card:active,
@@ -274,7 +274,7 @@ watch(isOpen, (now, prev) => {
   display: grid;
   place-items: center;
   z-index: 1000;
-  padding: clamp(12px, 4vw, 24px);
+  padding: clamp(0.75rem, 4vw, 1.5rem);
   background: var(--c-backdrop);
   overscroll-behavior: contain;
   backdrop-filter: blur(6px);
@@ -283,7 +283,7 @@ watch(isOpen, (now, prev) => {
 
 .modal {
   /* width: min(720px, 96vw); */
-  width: min(720px, calc(100% - max(24px, 4vw) * 2));
+  width: min(45rem, calc(100% - max(1.5rem, 4vw) * 2));
   max-height: 92svh;
 
   display: flex;
@@ -293,8 +293,8 @@ watch(isOpen, (now, prev) => {
 
   background: rgba(255, 255, 255, 0.88);
   border: 1px solid var(--c-modal-border);
-  border-radius: 24px;
-  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.35);
+  border-radius: 1.5rem;
+  box-shadow: 0 1.5625rem 4.375rem rgba(0, 0, 0, 0.35);
 
   backdrop-filter: saturate(130%) blur(2px);
   -webkit-backdrop-filter: saturate(130%) blur(2px);
@@ -304,16 +304,16 @@ watch(isOpen, (now, prev) => {
 
 .modal__article {
   font-size: var(--text-sm);
-  padding: 22px 24px 0;
+  padding: 1.375rem 1.5rem 0;
   overflow: auto;
 }
 .svc__list {
   font-size: var(--text-sm);
-  padding: 12px 24px 22px;
+  padding: 0.75rem 1.5rem 1.375rem;
   margin: 0;
   list-style: none;
   display: grid;
-  gap: 10px;
+  gap: 0.625rem;
   overflow: auto;
 }
 .modal__article p,
@@ -323,7 +323,7 @@ watch(isOpen, (now, prev) => {
 }
 .svc__list li {
   position: relative;
-  padding-left: 18px;
+  padding-left: 1.125rem;
 }
 .svc__list li::before {
   content: "•";
@@ -340,7 +340,7 @@ watch(isOpen, (now, prev) => {
 @keyframes modalSlideIn {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(-8px);
+    transform: scale(0.96) translateY(-0.5rem);
   }
   to {
     opacity: 1;

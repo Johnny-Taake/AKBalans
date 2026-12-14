@@ -100,7 +100,7 @@ onUnmounted(() => {
 .contacts-section {
   padding-top: var(--section-title-top);
   overflow-x: clip;
-  --contacts-map-h: clamp(260px, 40vh, 420px);
+  --contacts-map-h: clamp(16.25rem, 40vh, 26.25rem);
 }
 
 @media (max-width: 800px) {
@@ -111,8 +111,8 @@ onUnmounted(() => {
 
 .contacts {
   display: grid;
-  grid-template-columns: clamp(360px, 45vw, 620px) minmax(0, 1fr);
-  gap: 28px 40px;
+  grid-template-columns: clamp(22.5rem, 45vw, 38.75rem) minmax(0, 1fr);
+  gap: 1.75rem 2.5rem;
   align-items: start;
   overflow-x: clip;
   grid-template-areas: "map content";
@@ -144,7 +144,7 @@ onUnmounted(() => {
   min-width: 0;
   min-height: 0;
   overflow-y: visible;
-  padding-bottom: 12px;
+  padding-bottom: 0.75rem;
 }
 
 @media (max-width: 800px) {
@@ -192,10 +192,10 @@ onUnmounted(() => {
 
 .contacts__row {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 10px 18px;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.625rem 1.125rem;
   align-items: start;
-  padding: 15px 0;
+  padding: 0.9375rem 0;
 }
 
 /* The title already supplies the shared 2rem gap. */
@@ -220,7 +220,7 @@ onUnmounted(() => {
 
 .contacts__phones {
   display: grid;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .contacts__link {
@@ -313,17 +313,17 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     text-align: center;
-    font-size: clamp(22px, 3vw, 52px);
+    font-size: clamp(1.375rem, 3vw, 3.25rem);
   }
 
   .contacts__row {
     display: block;
-    padding: clamp(12px, 1.6vh, 18px) 0;
+    padding: clamp(0.75rem, 1.6vh, 1.125rem) 0;
   }
 
   .contacts__label {
     display: block;
-    margin-bottom: 8px;
+    margin-bottom: 0.5rem;
     letter-spacing: 0.02em;
   }
 
