@@ -15,6 +15,21 @@ export const seoPages = {
     description: 'Услуги АК БАЛАНС для бизнеса: бухгалтерское обслуживание, юридическое сопровождение, налоговые консультации, кадровое делопроизводство и управленческий учёт.',
     path: '/services',
   },
+  advantages: {
+    title: 'Преимущества работы с АК БАЛАНС — команда и надёжность',
+    description: 'Опытные бухгалтеры и юристы, внутренний контроль, снижение налоговых рисков и долгосрочное сопровождение бизнеса — преимущества АК БАЛАНС.',
+    path: '/advantages',
+  },
+  hero: {
+    title: 'Учёт и отчётность вовремя — АК БАЛАНС',
+    description: 'Помогаем выстраивать структуру и сдавать отчётность вовремя. Запишитесь на консультацию по сопровождению вашего бизнеса в АК БАЛАНС.',
+    path: '/hero',
+  },
+  consultation: {
+    title: 'Запись на консультацию — АК БАЛАНС',
+    description: 'Обратитесь в АК БАЛАНС за консультацией по бухгалтерии, налогам и юридическому сопровождению. Свяжитесь с нами по телефону или электронной почте.',
+    path: '/consultation',
+  },
   reviews: {
     title: 'Отзывы клиентов о компании АК БАЛАНС',
     description: 'Отзывы клиентов о работе АК БАЛАНС: опыт сотрудничества по бухгалтерскому обслуживанию и сопровождению бизнеса.',
@@ -36,7 +51,7 @@ export function getPageSeo(pathname: string) {
   const name = pathname.replace(/\/index\.html$/, '').replace(/^\/+|\/+$/g, '') || 'home';
   if (name === 'contact') return seoPages.contacts;
   if (Object.prototype.hasOwnProperty.call(seoPages, name)) return seoPages[name as keyof typeof seoPages];
-  // Secondary entry points remain aliases of the main landing page.
+  // Unknown paths use the landing metadata; the server handles their 404 status.
   return seoPages.home;
 }
 

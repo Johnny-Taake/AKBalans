@@ -33,8 +33,8 @@ test('built sitemap entries have unique metadata and matching canonical before J
   assert.equal(descriptions.size, urls.length);
 });
 
-test('secondary routes stay canonical aliases and verification file is preserved', () => {
-  for (const route of ['home', 'advantages', 'hero', 'consultation']) {
+test('home stays a canonical alias and verification file is preserved', () => {
+  for (const route of ['home']) {
     assert(read(`${route}/index.html`).includes('rel="canonical" href="https://akbalans.ru/"'));
   }
   assert(read('robots.txt').includes(`Sitemap: ${siteOrigin}/sitemap.xml`));
@@ -50,6 +50,8 @@ test('entry HTML contains route-specific readable content and crawlable links wi
     '': 'ПОРЯДОК В ЦИФРАХ', about: 'Уже более 20 лет',
     services: 'Разработка учетной политики', reviews: 'Екатерина Савенко',
     faq: 'Как понять, что лучше', contacts: 'akbalans@mail.ru',
+    home: 'ПОРЯДОК В ЦИФРАХ', advantages: 'КОМАНДА ПРОФЕССИОНАЛОВ',
+    hero: 'ПОМОГАЕМ ВЫСТРАИВАТЬ', consultation: 'ЗАЯВКА НА КОНСУЛЬТАЦИЮ', contact: 'akbalans@mail.ru',
   };
   for (const [route, text] of Object.entries(expected)) {
     const html = read(route ? `${route}/index.html` : 'index.html');
@@ -61,4 +63,31 @@ test('entry HTML contains route-specific readable content and crawlable links wi
   }
   assert(!read('about/index.html').includes('Наше сотрудничество с'));
   assert(!read('reviews/index.html').includes('Разработка учетной политики'));
+});
+
+// Compare all source entries, not just one phrase per route: collapsed cards and
+// carousel slides must be readable even when no scripts or styles are loaded.
+test('static main contains every service, review, FAQ answer and advantage', async () => {
+  const { ABOUT } = await import('../src/assets/data/content/about.ts');
+  const { ADVANTAGES } = await import('../src/assets/data/content/advantages.ts');
+  const { services } = await import('../src/assets/data/content/services.ts');
+  const { REVIEWS } = await import('../src/assets/data/content/rewives.ts');
+  const { FAQContent } = await import('../src/assets/data/content/FAQ.ts');
+  const { CONTACTS } = await import('../src/assets/data/content/contacts.ts');
+  const expected = {
+    about: ABOUT.articles,
+    advantages: ADVANTAGES.items.flatMap(item => [item.title, item.text]),
+    services: services.value.flatMap(item => [item.title, item.article, ...item.points]).filter(Boolean),
+    reviews: REVIEWS.value.flatMap(item => [item.text, item.author, item.position]),
+    faq: FAQContent.flatMap(item => [item.question, item.answer]),
+    contacts: [CONTACTS.address, CONTACTS.email, ...CONTACTS.phones],
+    consultation: [CONTACTS.email, ...CONTACTS.phones],
+  };
+  const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  for (const [route, texts] of Object.entries(expected)) {
+    const main = read(`${route}/index.html`).match(/<main>([\s\S]*?)<\/main>/)?.[1];
+    assert(main, route);
+    assert(!/<(?:script|style)\b|\bhidden\b/.test(main), route);
+    for (const text of texts) assert(main.includes(escape(text)), `${route}: ${text}`);
+  }
 });
