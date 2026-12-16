@@ -12,7 +12,7 @@ import { prepareSectionAssets } from "@/utils/sectionAssets";
 import { withTimeout, waitForPageFonts } from "@/utils/loading";
 import { installEntryAnchor } from "@/utils/entryAnchor";
 
-import { updateSectionUrl, allowsScrollUrlUpdates } from "@/utils/sectionUrl";
+import { updateSectionUrl } from "@/utils/sectionUrl";
 
 const pages = ref<HTMLElement | null>(null);
 const entryRoute = resolveEntryRoute(location.pathname, location.hash) || { section: 'home', consultation: false };
@@ -52,13 +52,12 @@ const initialId = entryRoute.section;
 let savePositionTimer = 0;
 let visibleUrlFrame = 0;
 let visibleUrlSection: string | undefined;
-const scrollUrlUpdates = allowsScrollUrlUpdates(navigator.userAgent);
 function onDocumentScroll() {
   // Avoid synchronous storage writes and measuring every section on each
   // momentum frame. pagehide still saves immediately when leaving the page.
   window.clearTimeout(savePositionTimer);
   savePositionTimer = window.setTimeout(saveScrollPosition, 180);
-  if (scrollUrlUpdates && !visibleUrlFrame) {
+  if (!visibleUrlFrame) {
     visibleUrlFrame = requestAnimationFrame(() => {
       visibleUrlFrame = 0;
       syncVisibleUrl();

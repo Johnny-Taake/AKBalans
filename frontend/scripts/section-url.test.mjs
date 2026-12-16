@@ -1,16 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { updateSectionUrl, isPlainNavigation, allowsScrollUrlUpdates } from '../src/utils/sectionUrl.ts';
-
-test('only mobile Firefox suppresses passive URL updates', () => {
-  assert.equal(allowsScrollUrlUpdates('Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0'), false);
-  assert.equal(allowsScrollUrlUpdates('Mozilla/5.0 (iPhone) FxiOS/140.0 Mobile Safari/605.1'), false);
-  for (const ua of [
-    'Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/140.0',
-    'Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/605.1',
-    'Mozilla/5.0 (Android 15) Chrome/140.0 Mobile Safari/537.36',
-  ]) assert.equal(allowsScrollUrlUpdates(ua), true);
-});
+import { updateSectionUrl, isPlainNavigation } from '../src/utils/sectionUrl.ts';
 
 test('URL, canonical and metadata move together; query parameters survive; repeated scroll does not add history', () => {
   const calls = [], attributes = new Map();
