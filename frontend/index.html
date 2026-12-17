@@ -44,8 +44,25 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet" data-font-styles media="print" onload="this.dataset.fontState='loaded';this.media='all'" onerror="this.dataset.fontState='failed'">
+    <!-- Yandex.Metrika -->
+    <script>
+      if ('%MODE%' === 'production') {
+        (function(m,e,t,r,i,k,a){
+          m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+          m[i].l=1*new Date();
+          for (var j=0; j<e.scripts.length; j++) { if (e.scripts[j].src === r) return; }
+          k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+        })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js?id=115166242', 'ym');
+
+        ym(115166242, 'init', {
+          ssr: true, webvisor: true, clickmap: true, ecommerce: 'dataLayer',
+          referrer: document.referrer, url: location.href, accurateTrackBounce: true, trackLinks: true
+        });
+      }
+    </script>
   </head>
   <body>
+    <noscript><div><img src="https://mc.yandex.ru/watch/115166242" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
   <div id="site-loader" class="site-loader" role="status" aria-label="Загрузка сайта">
     <div class="site-loader__content">
       <p class="site-loader__brand">АК БАЛАНС</p>

@@ -28,3 +28,25 @@ test('modified clicks retain native browser navigation', () => {
   for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) assert(!isPlainNavigation({ ...plain, [key]: true }));
   assert(!isPlainNavigation({ ...plain, button: 1 }));
 });
+
+test('Metrika counts section changes once, including browser history navigation', () => {
+  const hits = [];
+  globalThis.window = { ym: (...args) => hits.push(args) };
+  globalThis.document = { title: '', querySelector: () => null };
+  function visit(id) {
+    globalThis.location = new URL('/' + id, 'https://akbalans.ru');
+    updateSectionUrl(id);
+  }
+  visit('about');
+  visit('about');
+  assert.equal(hits.length, 0);
+  visit('reviews');
+  visit('reviews');
+  assert.deepEqual(hits, [[115166242, 'hit', location.href, {
+    title: document.title, referer: 'https://akbalans.ru/about',
+  }]]);
+  visit('about');
+  assert.equal(hits.length, 2);
+  assert.equal(hits[1][3].referer, 'https://akbalans.ru/reviews');
+  delete globalThis.window;
+});

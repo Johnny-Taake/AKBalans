@@ -1,5 +1,24 @@
 import { getPageSeo, siteOrigin } from './seo.ts';
 
+declare global {
+  interface Window {
+    ym?: (counter: number, method: 'hit', url: string, options: { title: string; referer: string }) => void;
+  }
+}
+
+let previousSection: { id: string; url: string } | undefined;
+
+function trackSection(id: string) {
+  if (typeof window === 'undefined' || !window.ym || previousSection?.id === id) return;
+
+  // init already counted the entry URL, including aliases such as /contact.
+  const previous = previousSection;
+  previousSection = { id, url: location.href };
+  if (previous) {
+    window.ym(115166242, 'hit', location.href, { title: document.title, referer: previous.url });
+  }
+}
+
 export function sectionPath(id: string) {
   return id === 'home' ? '/' : `/${id}`;
 }
@@ -20,6 +39,7 @@ export function updateSectionUrl(id: string, mode: 'push' | 'replace' = 'replace
     ['meta[property="og:description"]', seo.description],
     ['meta[property="og:url"]', siteOrigin + seo.path],
   ]) document.querySelector(selector!)?.setAttribute('content', value!);
+  trackSection(id);
 }
 
 export function isPlainNavigation(event: MouseEvent) {
