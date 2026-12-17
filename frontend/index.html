@@ -10,6 +10,8 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
+      // Set before the first paint; readable HTML remains the default without JS.
+      document.documentElement.classList.add('app-loading');
       // Apply Safari appearance before the loader's first paint. Keep this
       // narrow opt-in aligned with supportsSafariDocumentScroll in pageScroll.ts.
       (() => {
@@ -79,6 +81,7 @@
       retry.addEventListener('click', () => location.reload());
       function showLoadingError() {
         if (!loader.isConnected) return;
+        document.documentElement.classList.remove('app-loading');
         loader.querySelector('.site-loader__caption').textContent = 'Не удалось загрузить сайт. Проверьте соединение и попробуйте снова.';
         retry.hidden = false;
         if (document.querySelector('.entry-document')) loader.hidden = true;
@@ -87,6 +90,7 @@
       const loadingDeadline = setTimeout(showLoadingError, 20000);
       window.addEventListener('site-load-error', showLoadingError);
       window.addEventListener('site-ready', () => {
+        document.documentElement.classList.remove('app-loading');
         clearTimeout(loadingDeadline);
         window.removeEventListener('site-load-error', showLoadingError);
       }, { once: true });

@@ -34,7 +34,7 @@ for (const route of ['', ...sectionIds, 'contact', 'consultation']) {
   let html = readFileSync(file, 'utf8');
   if (!html.includes('<div id="app"></div>')) throw new Error(`Missing application slot: ${route}`);
   html = html.replace('<div id="app"></div>', `<div id="app"><div class="entry-document"><header><a href="/">АК БАЛАНС</a>${nav}</header><main>${content[id]}</main><footer>${nav}</footer></div></div>`)
-    .replace('</head>', '<style>#app:has(.entry-document){opacity:1;pointer-events:auto}.entry-document{max-width:960px;margin:auto;padding:24px;color:#334155;background:#fff;font:18px/1.65 Arial,sans-serif}.entry-document nav{display:flex;flex-wrap:wrap;gap:16px}.entry-document a{color:#246b88}.entry-document h1,.entry-document h2{line-height:1.2}.entry-document section,.entry-document figure{margin:32px 0}.entry-document blockquote{margin:0}html:has(.entry-document),html:has(.entry-document) body{height:auto;overflow:auto}</style></head>');
+    .replace('</head>', '<style>html:not(.app-loading) #app:has(.entry-document){opacity:1;pointer-events:auto}html.app-loading #app:has(.entry-document){opacity:0;pointer-events:none}.entry-document{max-width:960px;margin:auto;padding:24px;color:#334155;background:#fff;font:18px/1.65 Arial,sans-serif}.entry-document nav{display:flex;flex-wrap:wrap;gap:16px}.entry-document a{color:#246b88}.entry-document h1,.entry-document h2{line-height:1.2}.entry-document section,.entry-document figure{margin:32px 0}.entry-document blockquote{margin:0}html:not(.app-loading):has(.entry-document),html:not(.app-loading):has(.entry-document) body{height:auto;overflow:auto}</style></head>');
   writeFileSync(file, html);
   writeFileSync(new URL(file.href + '.gz'), gzipSync(html, { level: 9 }));
 }

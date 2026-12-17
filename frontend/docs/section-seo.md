@@ -11,6 +11,8 @@ Nginx отдаёт основные документы с 200, неизвест�
 
 ## Проверки до публикации
 
+До первого отображения inline-скрипт добавляет `app-loading`: текстовый документ временно скрыт на время штатного экрана загрузки. При `site-ready` класс удаляется; при ошибке или истечении 20 секунд текстовая версия становится доступной, если Vue ещё не заменил её. Без JavaScript класс не добавляется, поэтому HTML сразу читаем. Проверка user-agent для этого не используется.
+
 - `npm run build`
 - `node --experimental-strip-types --test scripts/seo.test.mjs scripts/section-url.test.mjs scripts/entry-route.test.mjs scripts/loading.test.mjs scripts/section-navigation.test.mjs scripts/entry-anchor.test.mjs scripts/section-snap.test.mjs scripts/viewport-toolbar.test.mjs`
 - `scripts/seo-browser.test.mjs`: запуск через установленный Playwright, `PLAYWRIGHT_MODULE` — путь к модулю, `CHROMIUM_PATH` — путь к браузеру, `TEST_SITE_URL` — локальный Nginx. Проверяет HTML без JS, 200/301/404, canonical, прямой вход, меню, историю, прокрутку, диалог услуги и перезагрузку. `TEST_BROWSER=webkit` включает WebKit при наличии совместимой версии.
