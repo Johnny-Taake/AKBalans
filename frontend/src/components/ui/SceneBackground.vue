@@ -34,11 +34,10 @@ let visible = false;
 let frame = 0;
 let previous = 0;
 let loading = false;
-let deferred = false;
-watch(pageScrolling, scrolling => {
-  if (recorded.value) return;
-  if (!scrolling && deferred) void initialize();
-  else sync();
+// Prepare the first frame even during scrolling. Only continuous WebGL
+// rendering competes with scrolling once the scene is ready.
+watch(pageScrolling, () => {
+  if (!recorded.value && ready.value) sync();
 });
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -109,10 +108,6 @@ async function startRecording(why: string) {
 }
 async function initialize() {
   if (scene || loading || disposed || !canvas.value) return;
-  // Keep the photograph visible while scrolling. Creating a WebGL context
-  // and compiling shaders can otherwise stall the first pass through Hero.
-  deferred = pageScrolling.value;
-  if (deferred) return;
   loading = true;
   const mode = previewMode?.value === 'recorded' ? 'preview'
     : previewMode?.value === 'live' ? 'live' : chooseWaterMode(canvas.value);
@@ -123,11 +118,6 @@ async function initialize() {
     // devices. Only a confirmed failure can switch this path to the recording.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     if (disposed || recorded.value) return;
-    if (pageScrolling.value) {
-      loading = false;
-      deferred = true;
-      return;
-    }
     scene = createWater(canvas.value, getButton());
     await prepareScene();
   } catch (error) {

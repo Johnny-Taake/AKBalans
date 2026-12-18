@@ -170,6 +170,13 @@ async function prepareNavigation(id: string): Promise<ScrollBehavior | void> {
   if (cold || pending.size > 0 || sections.some(section => !loaded[section])) return 'instant';
 }
 
+async function warmWater() {
+  try {
+    await loadSection('hero');
+    if (!disposed) await prepareSectionAssets('hero');
+  } catch (error) { console.warn(error); }
+}
+
 async function preloadNeighbors(id: string) {
   const index = sections.indexOf(id);
   const neighbors = [sections[index + 1], sections[index + 2], sections[index - 1]];
@@ -380,12 +387,19 @@ onMounted(async () => {
     openConsultation.value = entryRoute?.consultation ?? false;
     const scroller = getPageScroller();
     if (pages.value && scroller) disposeSectionSnap = installSectionSnap(pages.value, scroller, usesDocumentScroll);
+    // Start the shader work on first travel, outside the initial page load.
+    // On constrained connections keep the usual near-viewport preparation.
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (initialId !== 'hero' && !connection?.saveData && !/(^|-)2g$/.test(connection?.effectiveType || '')) {
+      (usesDocumentScroll ? window : pages.value)?.addEventListener('scroll', warmWater, { passive: true, once: true });
+    }
     observeUpcomingSections();
     window.addEventListener('resize', resizePreloadArea);
   }
 });
 
 onUnmounted(() => {
+  (usesDocumentScroll ? window : pages.value)?.removeEventListener('scroll', warmWater);
   window.clearTimeout(savePositionTimer);
   pageScrolling.value = false;
   if (usesDocumentScroll) {
