@@ -88,6 +88,14 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' };
     if (documentScroll) window.scrollTo(options); else scroller.scrollTo(options);
   }
+  function canScrollInside(target: EventTarget | null, travel: number) {
+    for (let node = target instanceof Element ? target : null;
+      node && node !== pages; node = node.parentElement) {
+      if (node instanceof HTMLElement && /auto|scroll/.test(getComputedStyle(node).overflowY)
+        && (travel > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 1)) return true;
+    }
+    return false;
+  }
   function stepTallSection(event: WheelEvent) {
     if (zoom.active()) return;
     // Safari's translucent lower toolbar is not an alignment target. Keep
@@ -98,12 +106,9 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
       || document.body.classList.contains('body-locked')) return;
     if (event.target instanceof Element && event.target.closest('.ymap-wrap')) return;
     const travel = Math.sign(event.deltaY);
-    // Nested content keeps its own scrolling, including service dialogs/maps.
-    for (let node = event.target instanceof Element ? event.target : null;
-      node && node !== pages; node = node.parentElement) {
-      if (node instanceof HTMLElement && /auto|scroll/.test(getComputedStyle(node).overflowY)
-        && (travel > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 1)) return;
-    }
+    // Only inspect ancestor styles when we might consume the event.
+    const continuing = !!wheelStep;
+    if (continuing && canScrollInside(event.target, travel)) return;
     const now = performance.now();
     if (wheelStep) {
       if (travel === wheelStep.direction
@@ -118,13 +123,18 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     const style = getComputedStyle(scroller);
     const topPadding = parseFloat(style.scrollPaddingTop) || 0;
     const bottomPadding = parseFloat(style.scrollPaddingBottom) || 0;
-    const max = scroller.scrollHeight - scroller.clientHeight;
+    const height = scroller.clientHeight;
+    const max = scroller.scrollHeight - height;
+    const current = position();
     for (const node of pages.children) {
       const section = node as HTMLElement;
-      const top = Math.max(0, section.offsetTop - topPadding);
-      const bottom = Math.min(max, section.offsetTop + section.offsetHeight - scroller.clientHeight + bottomPadding);
+      const offset = section.offsetTop;
+      const top = Math.max(0, offset - topPadding);
+      if (travel > 0 && Math.abs(current - top) > 2) continue;
+      const bottom = Math.min(max, offset + section.offsetHeight - height + bottomPadding);
       if (bottom <= top + 2) continue;
-      if (Math.abs(position() - (travel > 0 ? top : bottom)) > 2) continue;
+      if (travel < 0 && Math.abs(current - bottom) > 2) continue;
+      if (!continuing && canScrollInside(event.target, travel)) return;
       event.preventDefault();
       cancel();
       const target = travel > 0 ? bottom : top;
@@ -196,7 +206,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
   window.addEventListener('touchend', end, { passive: true });
   window.addEventListener('touchcancel', cancel, { passive: true });
   window.addEventListener('wheel', begin, { passive: true });
-  pages.addEventListener('wheel', stepTallSection, { passive: false });
+  if (!documentScroll) pages.addEventListener('wheel', stepTallSection, { passive: false });
   scrollEvents.addEventListener('scroll', scrolled, { passive: true });
   scrollEvents.addEventListener('scrollend', scrollEnded);
   window.addEventListener('resize', schedule);
@@ -210,7 +220,7 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     window.removeEventListener('touchend', end);
     window.removeEventListener('touchcancel', cancel);
     window.removeEventListener('wheel', begin);
-    pages.removeEventListener('wheel', stepTallSection);
+    if (!documentScroll) pages.removeEventListener('wheel', stepTallSection);
     scrollEvents.removeEventListener('scroll', scrolled);
     scrollEvents.removeEventListener('scrollend', scrollEnded);
     window.removeEventListener('resize', schedule);

@@ -16,9 +16,17 @@ export function installViewportAnchor(pages: HTMLElement, scroller: HTMLElement,
       || window.innerHeight !== height || viewportHeight() !== visibleHeight || scroller.clientHeight !== scrollHeight
       || document.body.classList.contains('body-locked')) return;
     const y = position();
-    const section = [...pages.children].reverse().find(node => (node as HTMLElement).offsetTop <= y + 1) as HTMLElement | undefined;
-    if (section) anchor = { section, top: section.offsetTop,
-      fraction: Math.max(0, Math.min(1, (y - section.offsetTop) / section.offsetHeight)) };
+    let section = anchor?.section ?? null;
+    if (section?.parentElement !== pages || section.offsetTop > y + 1
+      || (section.nextElementSibling && (section.nextElementSibling as HTMLElement).offsetTop <= y + 1)) {
+      section = pages.lastElementChild as HTMLElement | null;
+      while (section && section.offsetTop > y + 1) {
+        section = section.previousElementSibling as HTMLElement | null;
+      }
+    }
+    if (!section) return;
+    const top = section.offsetTop;
+    anchor = { section, top, fraction: Math.max(0, Math.min(1, (y - top) / section.offsetHeight)) };
   }
   function restore() {
     frame = 0;

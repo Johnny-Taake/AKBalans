@@ -67,16 +67,23 @@ function onDocumentScroll() {
 let restoringHistory = false;
 let historyRestoreRevision = 0;
 let navigationTarget: string | undefined;
+let lastVisibleSection: Element | undefined;
 function syncVisibleUrl() {
   if (booting || restoringHistory || getSectionNavigationState().active || document.body.classList.contains('body-locked')) return;
   const scroller = getPageScroller();
   if (!scroller || !pages.value) return;
   const top = usesDocumentScroll ? 0 : scroller.getBoundingClientRect().top;
   const line = top + scroller.clientHeight * 0.35;
-  const section = [...pages.value.children].find(el => {
+  // Recheck live bounds so lazy loading and resizing cannot stale the result.
+  const containsLine = (el: Element) => {
     const rect = el.getBoundingClientRect();
     return rect.top <= line && rect.bottom > line;
-  });
+  };
+  let section = lastVisibleSection;
+  if (section?.parentElement !== pages.value || !containsLine(section)) {
+    section = [...pages.value.children].find(containsLine);
+    lastVisibleSection = section;
+  }
   if (!section || !loaded[section.id]) return;
   // A smooth jump passes intermediate sections. Keep its destination URL.
   if (navigationTarget && section.id !== navigationTarget) return;
