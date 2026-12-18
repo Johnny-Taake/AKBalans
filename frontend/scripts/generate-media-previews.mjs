@@ -20,7 +20,10 @@ for (const [name, source] of Object.entries(sources)) {
   previews[name] = `data:image/webp;base64,${preview.toString('base64')}`;
   if (['logo', 'plate', 'top'].includes(name)) continue;
   const [width, height] = execFileSync('identify', ['-format', '%w %h', input]).toString().split(' ').map(Number);
-  imports.push(`import ${name} from '@/${source.slice(4)}';`);
+  if (name === 'background') {
+    execFileSync('convert', [input, '-quality', '86', `${directory}/background.webp`]);
+    imports.push("import background from '@/assets/previews/background.webp';");
+  } else imports.push(`import ${name} from '@/${source.slice(4)}';`);
   const candidates = [];
   for (const size of [640, 1280, 1920].filter(size => size < width)) {
     const file = `${name}-${size}.webp`;

@@ -37,7 +37,11 @@ try {
     assert(held.length, `entry resource must start: ${path}`);
     await pause(path === '/' ? 8500 : 300);
     assert.equal(await page.locator('#app').getAttribute('data-ready'), null, `loader must wait for entry: ${path}`);
-    if (path === '/') await held.shift().continue();
+    if (path === '/') {
+      assert.equal(held.length, 1);
+      assert.match(held[0].request().url(), /\/top-still-/);
+      await held.shift().continue();
+    }
     else {
       assert(!requests.some(url => /\/top-[^/]+\.webp$/.test(url)), 'Contacts must not wait for or fetch Home animation');
       await held.shift().fulfill({ contentType: 'text/javascript', body: `window.ymaps = {
@@ -54,6 +58,9 @@ try {
     }
     await page.locator('#app[data-ready="true"]').waitFor({ timeout: 5000 });
     if (path === '/') {
+      for (let i = 0; i < 60 && !held.length; i++) await pause(50);
+      assert.match(held[0]?.request().url() ?? '', /\/top-(?!still-)[^/]+\.webp$/, 'animation loads after reveal');
+      await held.shift().continue();
       assert.deepEqual(await page.evaluate(() => window.entryReveal),
         { full: '1', preview: '0', backdrop: '1' }, 'entry must be sharp on the very first revealed frame');
     }

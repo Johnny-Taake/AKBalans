@@ -5,7 +5,7 @@
     <div class="recorded-top__frame">
       <img :src="previews.top" :class="{ 'is-hidden': settled }" class="recorded-top__preview" alt="" />
       <img v-if="source" :src="source" :class="{ 'is-ready': settled }" class="recorded-top__full"
-        alt="" decoding="async" @load="finish" @error="onError" />
+        alt="" decoding="async" loading="eager" :fetchpriority="source === still ? 'high' : 'low'" @load="finish" @error="onError" />
     </div>
   </div>
 </template>
@@ -15,30 +15,42 @@ import { onBeforeUnmount, ref } from 'vue';
 import { useNearbyMedia } from '@/composables/useNearbyMedia';
 import ProgressiveBackground from './ProgressiveBackground.vue';
 import previews from '@/assets/previews/placeholders.json';
-import background from '@/animations/assets/background.png';
+import background from '@/assets/previews/background.webp';
 import recording from '@/assets/recorded/top.webp';
 import still from '@/assets/recorded/top-still.webp';
 const host = ref<HTMLElement>();
 const settled = ref(false);
 const failed = ref(false);
-function onError() { failed.value = true; host.value?.dispatchEvent(new Event("scene-settled")); }
+function onError() {
+  if (source.value === recording) { failed.value = true; source.value = still; return; }
+  failed.value = true; host.value?.dispatchEvent(new Event("scene-settled")); }
 const source = ref<string>();
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let disposed = false;
 function prepare() {
-  source.value = motion.matches ? still : recording;
+  source.value ??= still;
+}
+function play() {
+  if (failed.value || !settled.value || motion.matches || source.value !== still || !document.querySelector('#app[data-ready]')) return;
+  source.value = recording;
 }
 async function finish(event: Event) {
   const image = event.target as HTMLImageElement;
   try { await image.decode(); } catch { return; }
   if (disposed || image.getAttribute('src') !== source.value) return;
+  if (settled.value) return;
   settled.value = true;
+  play();
   host.value?.dispatchEvent(new Event('scene-settled'));
 }
-function motionChanged() { if (source.value) { settled.value = false; prepare(); } }
+function motionChanged() {
+  if (motion.matches && source.value) source.value = still;
+  else play();
+}
+window.addEventListener('site-ready', play, { once: true });
 motion.addEventListener('change', motionChanged);
 useNearbyMedia(host, prepare);
-onBeforeUnmount(() => { disposed = true; motion.removeEventListener('change', motionChanged); });
+onBeforeUnmount(() => { disposed = true; window.removeEventListener('site-ready', play); motion.removeEventListener('change', motionChanged); });
 </script>
 
 <style scoped>

@@ -9,7 +9,7 @@ import stones1280 from './stones-1280.webp';
 import water from '@/animations/assets/hero-water-fallback.jpg';
 import water640 from './water-640.webp';
 import water1280 from './water-1280.webp';
-import background from '@/animations/assets/background.png';
+import background from '@/assets/previews/background.webp';
 import background640 from './background-640.webp';
 export const responsiveMedia: Record<string, { ratio: number; srcset: string }> = {
   [texture]: { ratio: 1.7790132036136206, srcset: `${texture640} 640w, ${texture1280} 1280w, ${texture1920} 1920w, ${texture} 2560w` },

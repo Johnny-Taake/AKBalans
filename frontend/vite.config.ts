@@ -28,6 +28,15 @@ export default defineConfig(({ mode }) => {
       } },
     }, {
       name: 'section-seo-documents',
+      // Match production's extensionless URLs before Vite falls back to the home document.
+      configurePreviewServer(server) {
+        const pages = new Set([...sectionIds, 'consultation', 'contact'])
+        server.middlewares.use((req, _res, next) => {
+          const [path, query] = (req.url || '').split('?')
+          if (path && pages.has(path.slice(1))) req.url = path + '/index.html' + (query ? '?' + query : '')
+          next()
+        })
+      },
       transformIndexHtml: {
         order: 'post',
         handler(html, context) {
@@ -39,9 +48,16 @@ export default defineConfig(({ mode }) => {
         handler(_options, bundle) {
           const index = bundle['index.html']
           if (!index || index.type !== 'asset') throw new Error('Missing index.html for section SEO')
+          const homePreloads = ['top-still.webp', 'background.webp'].map(name => {
+            const asset = Object.values(bundle).find(item => item.type === 'asset' && item.names.includes(name))
+            if (!asset) throw new Error(`Missing Home image: ${name}`)
+            return `<link rel="preload" as="image" href="/${asset.fileName}" fetchpriority="high">`
+          }).join('')
+          const baseHtml = String(index.source)
+          index.source = baseHtml.replace('</head>', homePreloads + '</head>')
           for (const route of [...sectionIds, 'consultation', 'contact']) {
             this.emitFile({ type: 'asset', fileName: `${route}/index.html`,
-              source: renderSeo(String(index.source), `/${route}`) })
+              source: renderSeo(route === 'home' ? String(index.source) : baseHtml, `/${route}`) })
           }
         },
       },

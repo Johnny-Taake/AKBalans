@@ -264,7 +264,7 @@ async function finishLoadingScreen() {
   const loader = document.getElementById('site-loader');
   if (!loader) return;
   // A fast visit never shows the loader. Once visible, allow a brief readable beat.
-  if (getComputedStyle(loader).visibility === 'visible') {
+  if (loader.dataset.visibleSince) {
     const shownAt = Number(loader.dataset.visibleSince) || performance.now();
     const remaining = Math.max(0, 650 - (performance.now() - shownAt));
     if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
