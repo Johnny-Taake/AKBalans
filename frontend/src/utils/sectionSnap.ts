@@ -56,20 +56,17 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
   let timer = 0;
   let direction = 0;
   let lastPosition = position();
-  let wheelStep: { target: number; direction: number; lastInput: number } | undefined;
   const nativeScrollEnd = 'onscrollend' in scrollEvents;
   const viewport = window.visualViewport;
   function cancel() {
     window.clearTimeout(timer);
     armed = false;
-    wheelStep = undefined;
   }
   function begin(event: Event) {
     if (zoom.active()) { cancel(); return; }
     if (event.defaultPrevented) return;
     const wheel = event instanceof WheelEvent;
     const wheelDirection = wheel ? Math.sign(event.deltaY) : 0;
-    if (!wheel) wheelStep = undefined;
     const sameWheelGesture = wheel && armed && performance.now() - lastWheel < 220 && wheelDirection === direction;
     if (wheel) lastWheel = performance.now();
     window.clearTimeout(timer);
@@ -87,61 +84,6 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     const options: ScrollToOptions = { top,
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' };
     if (documentScroll) window.scrollTo(options); else scroller.scrollTo(options);
-  }
-  function canScrollInside(target: EventTarget | null, travel: number) {
-    for (let node = target instanceof Element ? target : null;
-      node && node !== pages; node = node.parentElement) {
-      if (node instanceof HTMLElement && /auto|scroll/.test(getComputedStyle(node).overflowY)
-        && (travel > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 1 : node.scrollTop > 1)) return true;
-    }
-    return false;
-  }
-  function stepTallSection(event: WheelEvent) {
-    if (zoom.active()) return;
-    // Safari's translucent lower toolbar is not an alignment target. Keep
-    // document scrolling native and use only upper-edge proximity there.
-    if (documentScroll) return;
-    if (!event.cancelable || event.defaultPrevented || event.ctrlKey
-      || Math.abs(event.deltaY) <= Math.abs(event.deltaX)
-      || document.body.classList.contains('body-locked')) return;
-    if (event.target instanceof Element && event.target.closest('.ymap-wrap')) return;
-    const travel = Math.sign(event.deltaY);
-    // Only inspect ancestor styles when we might consume the event.
-    const continuing = !!wheelStep;
-    if (continuing && canScrollInside(event.target, travel)) return;
-    const now = performance.now();
-    if (wheelStep) {
-      if (travel === wheelStep.direction
-        && (now - wheelStep.lastInput < 220
-          || (now - wheelStep.lastInput < 1000 && Math.abs(position() - wheelStep.target) > 2))) {
-        event.preventDefault();
-        wheelStep.lastInput = now;
-        return;
-      }
-      wheelStep = undefined;
-    }
-    const style = getComputedStyle(scroller);
-    const topPadding = parseFloat(style.scrollPaddingTop) || 0;
-    const bottomPadding = parseFloat(style.scrollPaddingBottom) || 0;
-    const height = scroller.clientHeight;
-    const max = scroller.scrollHeight - height;
-    const current = position();
-    for (const node of pages.children) {
-      const section = node as HTMLElement;
-      const offset = section.offsetTop;
-      const top = Math.max(0, offset - topPadding);
-      if (travel > 0 && Math.abs(current - top) > 2) continue;
-      const bottom = Math.min(max, offset + section.offsetHeight - height + bottomPadding);
-      if (bottom <= top + 2) continue;
-      if (travel < 0 && Math.abs(current - bottom) > 2) continue;
-      if (!continuing && canScrollInside(event.target, travel)) return;
-      event.preventDefault();
-      cancel();
-      const target = travel > 0 ? bottom : top;
-      wheelStep = { target, direction: travel, lastInput: now };
-      scrollTo(target);
-      return;
-    }
   }
   function settle() {
     if (zoom.active()) { cancel(); return; }
@@ -206,7 +148,6 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
   window.addEventListener('touchend', end, { passive: true });
   window.addEventListener('touchcancel', cancel, { passive: true });
   window.addEventListener('wheel', begin, { passive: true });
-  if (!documentScroll) pages.addEventListener('wheel', stepTallSection, { passive: false });
   scrollEvents.addEventListener('scroll', scrolled, { passive: true });
   scrollEvents.addEventListener('scrollend', scrollEnded);
   window.addEventListener('resize', schedule);
@@ -220,7 +161,6 @@ export function installSectionSnap(pages: HTMLElement, scroller: HTMLElement, do
     window.removeEventListener('touchend', end);
     window.removeEventListener('touchcancel', cancel);
     window.removeEventListener('wheel', begin);
-    if (!documentScroll) pages.removeEventListener('wheel', stepTallSection);
     scrollEvents.removeEventListener('scroll', scrolled);
     scrollEvents.removeEventListener('scrollend', scrollEnded);
     window.removeEventListener('resize', schedule);

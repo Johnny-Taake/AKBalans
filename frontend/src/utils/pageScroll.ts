@@ -1,3 +1,7 @@
+import { ref } from 'vue'
+
+export const pageScrolling = ref(false)
+
 // Toolbar collapse has no feature-detection API. Keep this opt-in narrow:
 // Safari on iPhone/iPad, excluding other iOS browsers, webviews and installed apps.
 export function supportsSafariDocumentScroll(userAgent: string, touchPoints: number, standalone: boolean) {

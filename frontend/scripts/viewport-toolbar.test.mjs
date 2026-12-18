@@ -19,7 +19,13 @@ function setup(documentScroll) {
     { offsetTop: 800, offsetHeight: 800, isConnected: true },
     { offsetTop: 1600, offsetHeight: 800, isConnected: true },
   ];
-  const anchor = installViewportAnchor({ children: sections }, scroller, documentScroll, () => {});
+  const pages = { children: sections, lastElementChild: sections.at(-1) };
+  sections.forEach((section, i) => Object.assign(section, {
+    parentElement: pages,
+    previousElementSibling: sections[i - 1] ?? null,
+    nextElementSibling: sections[i + 1] ?? null,
+  }));
+  const anchor = installViewportAnchor(pages, scroller, documentScroll, () => {});
   const events = documentScroll ? window : scroller;
   return { window, scroller, sections, writes, events, anchor,
     resize(top, height) {

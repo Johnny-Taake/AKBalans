@@ -4,7 +4,7 @@ import { ABOUT } from "@/assets/data/content";
 import { navigateToSection, setSectionPreparation, getSectionNavigationState, setSectionCommit } from "@/utils/sectionNavigation";
 import GlassNav from "@/components/nav/GlassNav.vue";
 import FloatingBurger from "@/components/nav/FloatingBurger.vue";
-import { getPageScroller, getPageObserverRoot, getPagePreloadMargin, usesDocumentScroll } from "@/utils/pageScroll";
+import { pageScrolling, getPageScroller, getPageObserverRoot, getPagePreloadMargin, usesDocumentScroll } from "@/utils/pageScroll";
 import { installSectionSnap } from "@/utils/sectionSnap";
 import { resolveEntryRoute, sectionIds } from "@/utils/entryRoute";
 
@@ -28,7 +28,7 @@ let disposeSectionSnap: (() => void) | undefined;
 let disposeEntryAnchor: (() => void) | undefined;
 const loaded = shallowReactive<Record<string, Component>>({});
 const pending = new Map<string, Promise<void>>();
-let nativeAnchorRestorePending = false;
+let anchorRestorePending = false;
 const loaders: Record<string, () => Promise<{ default: Component }>> = {
   home: () => import('./pages/home/Home.vue'),
   about: () => import('./pages/about/About.vue'),
@@ -50,19 +50,16 @@ try {
 if (saved?.id !== entryRoute.section || location.hash) saved = undefined;
 const initialId = entryRoute.section;
 let savePositionTimer = 0;
-let visibleUrlFrame = 0;
 let visibleUrlSection: string | undefined;
 function onDocumentScroll() {
-  // Avoid synchronous storage writes and measuring every section on each
-  // momentum frame. pagehide still saves immediately when leaving the page.
+  if (booting) return;
+  pageScrolling.value = true;
   window.clearTimeout(savePositionTimer);
-  savePositionTimer = window.setTimeout(saveScrollPosition, 180);
-  if (!visibleUrlFrame) {
-    visibleUrlFrame = requestAnimationFrame(() => {
-      visibleUrlFrame = 0;
-      syncVisibleUrl();
-    });
-  }
+  savePositionTimer = window.setTimeout(() => {
+    pageScrolling.value = false;
+    syncVisibleUrl();
+    saveScrollPosition();
+  }, 180);
 }
 let restoringHistory = false;
 let historyRestoreRevision = 0;
@@ -137,26 +134,22 @@ async function loadSection(id: string): Promise<void> {
     const anchor = !navigation.active && !document.body.classList.contains('body-locked')
       ? currentSection() : undefined;
     const scroller = getPageScroller();
-    const offset = anchor && scroller ? scroller.scrollTop - anchor.offsetTop : 0;
     const anchorTop = anchor?.offsetTop ?? 0;
     // Multiple imports can render in the same Vue batch. Applying the same
     // layout delta for each import would multiply it and throw Safari ahead.
-    const restoreNativeAnchor = usesDocumentScroll && !nativeAnchorRestorePending;
-    if (restoreNativeAnchor) nativeAnchorRestorePending = true;
+    const restoreAnchor = !anchorRestorePending;
+    if (restoreAnchor) anchorRestorePending = true;
     loaded[id] = markRaw(module.default);
     await nextTick();
-    if (restoreNativeAnchor) nativeAnchorRestorePending = false;
+    if (restoreAnchor) anchorRestorePending = false;
     // Keep the viewed section still when a placeholder above it gains content.
     if (!booting && anchor && scroller
       && !getSectionNavigationState().active
       && navigation.request === getSectionNavigationState().request
-      && (!usesDocumentScroll || restoreNativeAnchor)
+      && restoreAnchor
       && !(usesDocumentScroll && document.body.classList.contains('body-locked'))) {
-      // Safari's native gesture may advance while Vue renders. Compensate only
-      // for content moving above the anchor, never restore an older scrollTop.
-      const restored = usesDocumentScroll
-        ? scroller.scrollTop + anchor.offsetTop - anchorTop
-        : anchor.offsetTop + offset;
+      // Preserve any wheel or touch travel since the import started.
+      const restored = scroller.scrollTop + anchor.offsetTop - anchorTop;
       // Setting even the same scrollTop would cancel an ongoing smooth menu jump.
       if (Math.abs(scroller.scrollTop - restored) > 1) scroller.scrollTop = restored;
     }
@@ -394,7 +387,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.clearTimeout(savePositionTimer);
-  cancelAnimationFrame(visibleUrlFrame);
+  pageScrolling.value = false;
   if (usesDocumentScroll) {
     window.removeEventListener('scroll', onDocumentScroll);
   }
